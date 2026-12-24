@@ -78,7 +78,7 @@ The server's numbers are at the top of its ranch block: `RANCH_GAP` (0.6 s betwe
 `POST /pixel/ranch/run` `{code, rules}`, `POST /pixel/ranch/buy` `{kind, what, x, y}`,
 `POST /pixel/ranch/sell` `{what}`, `POST /pixel/ranch/name` `{pet, name}`,
 `GET /pixel/ranch/visit?who=<handle>` (a handle, never an id). Pages: `/pixel/ranch`, `/pixel/ranch.js`.
-Teacher (`POST /pixel/teacher` with the admin key): actions `ranch` `{on}`, `ranch_all` `{on}`,
+Teacher (`POST /pixel/teacher` with the teacher key): actions `ranch` `{on}`, `ranch_all` `{on}`,
 `ranch_words` `{on}`, `ranch_goal` `{need}`; `overview` has `ranch` at the top and in every student row.
 `/pixel/class` (the projector board) has `ranchers` and `ranch_goal`. `/pixel/state` has `ranch: {open, hello}`.
 
@@ -704,7 +704,7 @@ Each student sees a one-time **✨ New in the Hang out!** card with Show me butt
 | Page | Who it's for |
 |---|---|
 | `/pixel` | Students: 🎨 Draw, 💻 Code, 🎉 Hang out |
-| `/pixel/teacher` | You: who's stuck, opening missions, the Hang out. Needs the admin key |
+| `/pixel/teacher` | You: who's stuck, opening missions, the Hang out. Needs the teacher key |
 | `/pixel/show` | The projector: 💻 Our coders (everyone here, their mission and how far through it they are), 🎬 shows from everyone's missions with the code, the Hang out, where the class is, the party meter, recent moments, and 🎬 Big screen shows. ✨ Auto, 🌳 Hang out and 🎬 Shows at the top pick what is big, and 💻 Code hides the code |
 
 

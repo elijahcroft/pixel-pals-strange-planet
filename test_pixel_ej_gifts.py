@@ -39,7 +39,7 @@ class EjGifts(Lane):
         for p in (self.mia, self.ben):
             self.assertEqual(server.pixel_entry(p)["lane_tree"]["kind"], "tree")
             gift, = self.ej_gifts(p)
-            self.assertEqual((gift["from"], gift["wrap"], gift["board"]), ("ej", "ej", True))
+            self.assertEqual((gift["from"], gift["wrap"], gift["board"]), ("your teacher", "ej", True))
             self.assertIn(pixel.PETS[gift["ej"]["pet"]]["rarity"], ("rare", "epic", "legendary", "mythic"))
         self.assertNotIn("lane_tree", server.pixel_entry(self.zoe))       # 🙅 not on, and hasn't played lately
         self.assertEqual(self.teach("ej_gifts_give")["given"], 0)          # once a year each
@@ -151,7 +151,7 @@ class EjGifts(Lane):
         self.teach("ej_gifts_open")
         n = server.pixel_ej_gifts["n"]
         self.assertEqual(server.pixel_ej_gifts["show"]["gifts_id"], n)
-        self.assertEqual(server.pixel_ej_gifts["show"]["from"], "ej")
+        self.assertEqual(server.pixel_ej_gifts["show"]["from"], "your teacher")
 
     def test_a_full_house_or_every_pet_slot_gives_coins_instead(self):
         self.teach("ej_gifts_give")

@@ -130,7 +130,7 @@ class BigShow(unittest.TestCase):
     def test_the_teacher_needs_the_admin_key(self):
         self.kid(code="jump()")
         out = self.big_show(key="nope")
-        self.assertEqual(out, {"error": "Wrong admin key."})
+        self.assertEqual(out, {"error": "Wrong teacher key."})
         self.assertFalse(any(e["kind"] == "bigshow" for e in server.pixel_room["events"]))
         out = self.big_show(key=server.ADMIN_KEY)
         self.assertTrue(out["ok"])

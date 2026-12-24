@@ -89,7 +89,7 @@
   <h1>🧁 Cake Shop · Class</h1>
   <span>Students go to <span class="address" id="address">…</span></span>
   <div class="tools">
-    <label for="key">Admin key</label><input id="key" type="password" placeholder="from the terminal" size="16">
+    <label for="key">Teacher key</label><input id="key" type="password" placeholder="from the terminal" size="16">
     <a class="soft" href="/cake/show" target="_blank" rel="noopener">📽 Projector page</a>
   </div>
 </header>
@@ -117,7 +117,7 @@
     <div class="panel">
       <h2>🪟 In the shop window</h2>
       <p>Everything on a cake is visible to the class. Hide anything that shouldn't be there (the student can put up a new cake any time).</p>
-      <div class="cakes" id="cakes"><div class="empty">Type the admin key to see the window here.</div></div>
+      <div class="cakes" id="cakes"><div class="empty">Type the teacher key to see the window here.</div></div>
     </div>
     <div class="panel">
       <h2>✨ Recent moments</h2>
@@ -210,7 +210,7 @@ async function refreshCakes() {
 }
 
 async function teacher(body) {
-  if (!key()) { say("Type the admin key first (it's in the terminal where the server is running).", true); $("key").focus(); return null; }
+  if (!key()) { say("Type the teacher key first (it's in the terminal where the server is running).", true); $("key").focus(); return null; }
   store("cakeKey", key());
   const r = await post("/cake/teacher", Object.assign({key: key()}, body));
   if (r.error) { say(r.error, true); return null; }
@@ -220,7 +220,7 @@ async function teacher(body) {
 $("rows").addEventListener("click", async e => {
   const peek = e.target.closest("button[data-peek]");
   if (peek) {
-    if (!key()) { say("Type the admin key first (it's in the terminal where the server is running).", true); $("key").focus(); return; }
+    if (!key()) { say("Type the teacher key first (it's in the terminal where the server is running).", true); $("key").focus(); return; }
     const d = await (await fetch(`/cake/peek?key=${encodeURIComponent(key())}&id=${encodeURIComponent(peek.dataset.peek)}`)).json();
     if (d.error) { say(d.error, true); return; }
     $("peekTitle").textContent = `${d.name} · ${d.level} ${d.level_name}`;

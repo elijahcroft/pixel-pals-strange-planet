@@ -239,7 +239,7 @@
   </div>
 </header>
 <section class="settings" id="settings" hidden>
-  <label>🔑 Admin key <input id="key" type="password" placeholder="from the server" autocomplete="off"></label>
+  <label>🔑 Teacher key <input id="key" type="password" placeholder="from the server" autocomplete="off"></label>
   <label title="Sets one level for the whole class: it opens for everyone, and the class screen counts who's finished it.">🎯 Class challenge <select id="challenge" onchange="admin('planet_challenge', null, {site: this.value})"></select></label>
   <label title="Everyone gets the same broken program on one level, and fixes it. Students press the gold chip to load it. A good warm-up. The answers are in the teaching guide.">🐛 Bug hunt <select id="bugHunt" onchange="admin('planet_bug', null, {n: this.value})"></select></label>
   <label title="Every student gets a short program and votes on how far the rover drives. Nothing is earned and no names show. Open the page beside it on the class screen.">🔮 Predict it <select id="predictPick" onchange="admin('planet_predict', null, {n: this.value})"></select></label>
@@ -374,7 +374,7 @@ function say(text) {
 async function admin(action, pid, extra) {
   const key = $("key").value.trim();
   if (!key) {
-    say("Type the admin key in ⚙ Settings first.");
+    say("Type the teacher key in ⚙ Settings first.");
     $("settings").hidden = false; $("key").focus(); refresh(); return;
   }
   store("planetKey", key);

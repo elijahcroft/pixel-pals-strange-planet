@@ -153,8 +153,8 @@
 <body>
 <form id="gate" class="card" hidden>
   <h1>Pixel Pals class</h1>
-  <p style="margin:6px 0 0">Type the admin key. It's printed when the server starts.</p>
-  <input id="key" type="password" aria-label="Admin key" autocomplete="off">
+  <p style="margin:6px 0 0">Type the teacher key. It's printed when the server starts.</p>
+  <input id="key" type="password" aria-label="Teacher key" autocomplete="off">
   <button class="btn">Open</button>
   <p id="gateNote"></p>
 </form>
@@ -207,7 +207,7 @@
       <button class="btn" id="party">🎉 Party now</button>
       <button class="btn" id="snowDay" hidden title="Snow on every place, 🛍️ Market Street right next to the Park, and a ❄️ present from you under every student's tree in Tree Lane (a Snowflake egg: every pet in it is Legendary). Press 🎁 Present day when everyone may open theirs.">❄️ Snow Day</button>
       <button class="btn" id="quickPresent" hidden title="Every present under the trees can be opened, including the Snow Day present.">🎁 Present day!</button>
-      <button class="btn" id="ejGiftsBtn" hidden title="A tree (or a 🕎 menorah) and a present from you for every kid who's on now: a super rare pet, a rare ride and a new room. Then open them all on the big screen.">🎁 Presents from ej</button>
+      <button class="btn" id="ejGiftsBtn" hidden title="A tree (or a 🕎 menorah) and a present from you for every kid who's on now: a super rare pet, a rare ride and a new room. Then open them all on the big screen.">🎁 Presents for everyone</button>
       <span class="sep"></span>
       <b class="lbl" id="t-note">📣 Say</b>
       <button class="btn" data-all="⏰ 5 minutes left! Finish what you're doing.">⏰ 5 min left</button>
@@ -219,7 +219,7 @@
       <span id="allNote" style="font-size:14px;color:var(--mint)" aria-live="polite"></span>
     </div>
     <div class="row" id="ejGiftsPanel" hidden style="flex-direction:column;align-items:stretch;gap:6px;background:#f3f0ff;border-radius:12px;padding:8px 10px">
-      <div style="font-size:14px">🎁 <b>Presents from ej</b>: every kid who's on now gets a tree (or a 🕎 menorah, tap a name to switch) and a present under it: a super rare pet (always 👑 Legendary, 1 in 5 a 🌈 Mythic, with chances of ✨ Shiny, 💡 Neon, 🐘 Huge or 🦕 Titanic) + a rare 🛹 ride (1 in 3 a 👑 Legendary one) + a new room for their home. Kids can't open it themselves: press 📺 to open them on the board, one by one (only kids who are on now; anyone who left keeps theirs under the tree until they're back). Kids who come in later: press 🎁 Give again. <b>Press 🎁 Give again any time</b>: kids who already opened theirs get a 🎉 fun bundle (wings, something to wear, an egg to hatch, something that moves for their home). Presents kids open themselves pop up on the board too.</div>
+      <div style="font-size:14px">🎁 <b>Presents for everyone</b>: every kid who's on now gets a tree (or a 🕎 menorah, tap a name to switch) and a present under it: a super rare pet (always 👑 Legendary, 1 in 5 a 🌈 Mythic, with chances of ✨ Shiny, 💡 Neon, 🐘 Huge or 🦕 Titanic) + a rare 🛹 ride (1 in 3 a 👑 Legendary one) + a new room for their home. Kids can't open it themselves: press 📺 to open them on the board, one by one (only kids who are on now; anyone who left keeps theirs under the tree until they're back). Kids who come in later: press 🎁 Give again. <b>Press 🎁 Give again any time</b>: kids who already opened theirs get a 🎉 fun bundle (wings, something to wear, an egg to hatch, something that moves for their home). Presents kids open themselves pop up on the board too.</div>
       <div id="ejGiftsKids" style="display:flex;flex-wrap:wrap;gap:4px"></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn go" id="ejGiftsGive">🎁 Give presents</button><button class="btn go" id="ejGiftsOpen">📺 Open them on the board</button><button class="btn" id="ejGiftsAgain">🔁 Play it on the board again</button><button class="btn" id="ejGiftsLook">↻ Refresh</button><span id="ejGiftsNote" style="font-size:14px;color:var(--soft)"></span></div>
     </div>
@@ -565,7 +565,7 @@
   <h2>🎂 The Bakery</h2>
   <div class="card row">
     <button class="btn" id="bakeryOpen">🎂 Cake Shop teacher page</button>
-    <span class="tip" style="font-size:14px;color:var(--soft)">The 🎂 tab: kids bake cakes for customers in Python, one level per customer, and stars pay 🪙 for their pal. Its own page shows who is on which level and opens levels for everyone (it asks for the admin key once).</span>
+    <span class="tip" style="font-size:14px;color:var(--soft)">The 🎂 tab: kids bake cakes for customers in Python, one level per customer, and stars pay 🪙 for their pal. Its own page shows who is on which level and opens levels for everyone (it asks for the teacher key once).</span>
   </div>
 
   <h2>🎓 End of term</h2>

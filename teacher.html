@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher start page</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 860px; padding: 28px 20px 60px; background: #f7f4ff; color: #1b1530;
+    font: 17px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+  h1 { margin: 0 0 16px; font-size: 28px; }
+  h2 { margin: 0 0 6px; font-size: 20px; }
+  section { background: #fff; border: 2px solid #1b1530; border-radius: 16px; padding: 18px 20px; margin: 0 0 16px; }
+  .address { font: 700 clamp(24px, 6vw, 46px)/1.2 ui-monospace, Consolas, Menlo, monospace; overflow-wrap: anywhere; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .games section { margin: 0; }
+  a.go { display: block; margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: #1b1530; color: #fff;
+    text-decoration: none; font-weight: 700; }
+  a.go.light { background: #e8e0ff; color: #1b1530; }
+  a.go:hover, a.go:focus-visible { outline: 3px solid #a05ce8; outline-offset: 2px; }
+  p { margin: 6px 0; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; font-weight: 700; }
+  code { background: #e8e0ff; padding: 1px 6px; border-radius: 6px; }
+</style>
+<h1>🍎 Teacher start page</h1>
+<section>
+  <h2>1. Students type this into their browser</h2>
+  <div class="address" id="address">…</div>
+  <p id="note">They need to be on the same Wi-Fi as this computer.</p>
+</section>
+<section>
+  <h2>2. Open your pages</h2>
+  <p id="keyLine"></p>
+</section>
+<div class="games">
+  <section><h2>🎨 Pixel Pals</h2>
+    <a class="go" href="/pixel/teacher" target="_blank" rel="opener">Teacher page</a>
+    <a class="go light" href="/pixel/show" target="_blank" rel="opener">For the projector</a>
+    <a class="go light" href="/pixel" target="_blank" rel="opener">Try it yourself</a></section>
+  <section><h2>🪐 Strange Planet</h2>
+    <a class="go" href="/planet/teacher" target="_blank" rel="opener">Teacher page</a>
+    <a class="go light" href="/planet/show" target="_blank" rel="opener">For the projector</a>
+    <a class="go light" href="/planet" target="_blank" rel="opener">Try it yourself</a></section>
+</div>
+<details><summary>Students can't connect?</summary>
+  <ul>
+    <li>Check they typed the whole address, with <code>http://</code> and the number at the end.</li>
+    <li>Check they're on the same Wi-Fi as this computer, not a guest network.</li>
+    <li>If a firewall message came up when you started, choose <b>Allow</b>. On Windows, tick private networks, and public ones too if your Wi-Fi is set as public.</li>
+    <li>Some school networks stop computers from talking to each other. Ask your IT person to allow it, or use a hotspot.</li>
+  </ul>
+</details>
+<details><summary>Good to know</summary>
+  <ul>
+    <li>To see everything unlocked, join either game with the name <b>teacher</b>. It only works on this computer.</li>
+    <li>To stop, close the black window the game started in. Everyone's progress is saved.</li>
+    <li>Students come back to their own work by typing the same name again.</li>
+  </ul>
+</details>
+<script>
+const $ = id => document.getElementById(id);
+fetch("/teacher/info").then(r => r.json()).then(info => {
+  $("address").textContent = info.address;
+  if (info.address.includes("//127.")) $("note").textContent = "This computer isn't on a network, so only it can play. Join the Wi-Fi, then reload this page.";
+  if (!info.key) {
+    $("keyLine").textContent = "On the computer running the game, open " + info.local + "/teacher and these open without asking for the key.";
+    return;
+  }
+  // The teacher pages look for the key here, so nobody has to type it.
+  try {
+    localStorage.setItem("planetKey", info.key); localStorage.setItem("cakeKey", info.key); sessionStorage.setItem("pixelKey", info.key);
+  } catch (_) {}
+  $("keyLine").textContent = "You're signed in on this computer. On another one, your teacher key is ";
+  const k = document.createElement("code"); k.textContent = info.key; $("keyLine").append(k, ".");
+}).catch(() => { $("note").textContent = "Can't reach the game. Is its window still open?"; });
+</script>
+</html>

@@ -36,7 +36,7 @@
   <div class="bar">
     <select id="chapter" aria-label="Chapter"></select>
     <button id="print">🖨️ Print or save as PDF</button>
-    <span id="keyBox" hidden><input id="key" type="password" placeholder="Admin key"> <button id="keyGo">Open</button></span>
+    <span id="keyBox" hidden><input id="key" type="password" placeholder="Teacher key"> <button id="keyGo">Open</button></span>
     <span id="msg" class="empty"></span>
   </div>
   <div id="out"></div>
@@ -73,7 +73,7 @@ async function load() {
   const r = await fetch("/pixel/teacher", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key, action: "strips", chapter})})
     .then(x => x.json()).catch(() => null);
   if (!r) { $("msg").textContent = "Couldn't reach the server."; return; }
-  if (r.error) { $("keyBox").hidden = false; $("msg").textContent = key ? r.error : "Type the admin key. It's printed when the server starts."; return; }     // no key typed yet: not "Wrong admin key."
+  if (r.error) { $("keyBox").hidden = false; $("msg").textContent = key ? r.error : "Type the teacher key. It's printed when the server starts."; return; }     // no key typed yet: not "Wrong teacher key."
   $("keyBox").hidden = true;
   $("msg").textContent = "";
   chapter = r.chapter;

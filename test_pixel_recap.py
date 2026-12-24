@@ -159,7 +159,7 @@ class Recap(unittest.TestCase):
     def test_the_teacher_needs_the_admin_key(self):
         self.kid("Mia")
         self.assertEqual(server.pixel_post("/pixel/teacher", {"action": "recap"}),
-                         {"error": "Wrong admin key."})
+                         {"error": "Wrong teacher key."})
         self.assertEqual(server.pixel_recap["n"], 0)
         self.assertFalse(any(e["kind"] == "recap" for e in server.pixel_room["events"]))
         out = server.pixel_post("/pixel/teacher", {"action": "recap", "key": server.ADMIN_KEY})

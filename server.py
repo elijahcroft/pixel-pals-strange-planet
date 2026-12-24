@@ -9,8 +9,7 @@ Python on this computer: a small interpreter walks a whitelist of the parse tree
 attribute access or builtins. Everyone's progress is saved in scores.json, next to this file.
 
 Run it:         python3 server.py
-Teacher pages:  /pixel/teacher and /planet/teacher (they ask for the teacher key it prints)
-Projector:      /pixel/show and /planet/show
+Teacher page:   http://localhost:8000/teacher links to everything else
 
 No installing anything: this uses only the Python standard library.
 """
@@ -26,9 +25,12 @@ import random
 import re
 import shutil
 import socket
+import sys
 import tempfile
 import threading
 import time
+import urllib.request
+import webbrowser
 import gzip
 import hashlib
 import unicodedata
@@ -81,13 +83,37 @@ COLORS = [
     "#9a6324", "#800000", "#808000", "#000075", "#e6beff",
 ]
 
-ADMIN_KEY = os.environ.get("TEACHER_KEY") or f"{random.SystemRandom().randrange(10 ** 6):06d}"     # a new one each start, unless you set it
-LOCKED_NAMES = {"ej"}  # /join refuses these names from any computer but the server's own
+KEY_FILE = os.path.join(os.path.dirname(os.path.abspath(STATE_FILE)), "teacher_key.txt")
+
+
+def teacher_key():
+    """TEACHER_KEY if it's set, or the one in teacher_key.txt. The first start makes that file, so the
+    key stays the same from lesson to lesson. Change the file and restart to change the key."""
+    if os.environ.get("TEACHER_KEY"):
+        return os.environ["TEACHER_KEY"]
+    try:
+        with open(KEY_FILE, encoding="utf-8-sig") as f:
+            saved = f.read().strip()
+    except (OSError, UnicodeError):
+        saved = ""
+    if saved:
+        return saved
+    key = f"{random.SystemRandom().randrange(10 ** 6):06d}"
+    try:
+        with open(KEY_FILE, "w", encoding="utf-8") as f:
+            f.write(key + "\n")
+    except OSError:
+        pass        # a folder that can't be written to: the key is new each start
+    return key
+
+
+ADMIN_KEY = teacher_key()
+LOCKED_NAMES = {"teacher"}  # /join refuses these names from any computer but the server's own
 LOCAL_ADDRESSES = ("127.0.0.1", "::1", "::ffff:127.0.0.1")
 
 
 def is_ej(p):
-    """👑 ej's own test account: every level of every game is open, nothing to finish first."""
+    """👑 The teacher's own test account, called "teacher": every level of every game is open, nothing to finish first."""
     return bool(p) and p["name"].lower() in LOCKED_NAMES
 
 
@@ -9718,7 +9744,7 @@ def snow_gifts_give():
 # ej (Dec 18): every student logged on gets a tree (or a 🕎 menorah, the teacher picks per student) with a
 # present under it: a random pet and a room for their home. They're opened one by one on /pixel/show for the
 # whole class to watch. The pet and the room are picked when it's given, so the teacher list can say what's in it.
-EJ_GIFT_FROM = "ej"
+EJ_GIFT_FROM = "your teacher"
 # ej (Dec 18, round 2): "super rare pets... rare rides". Every pet is 👑 Legendary or better; the extras are rolled on
 # their own, so a present can be a ✨ shiny 💡 Neon 🦕 Titanic 🌈 Mythic. About 1 in N each:
 EJ_GIFT_MYTHIC = 5               # 🌈 a Mythic instead of a Legendary
@@ -9889,7 +9915,7 @@ def ej_gifts_give(kinds=None):
                                              "board": True, "day": pixel_day_name(), "ej": inside, "sort": "ej"})
         given += 1
     if given:
-        pixel_feed_add(f"🎁 {EJ_GIFT_FROM} put a present under {given} {'tree' if given == 1 else 'trees'} in 🌲 Tree Lane! They get opened on the big screen.")
+        pixel_feed_add(f"🎁 {EJ_GIFT_FROM.capitalize()} put a present under {given} {'tree' if given == 1 else 'trees'} in 🌲 Tree Lane! They get opened on the big screen.")
         lane_changed()
     return given
 
@@ -9982,7 +10008,7 @@ def ej_gifts_open():
     pixel_ej_gifts["n"] += 1
     pixel_ej_gifts["show"] = {"gifts_id": pixel_ej_gifts["n"], "from": EJ_GIFT_FROM, "kids": rows}
     room_event("ej_gifts", loc=None, count=len(rows))
-    pixel_feed_add(f"📺 {EJ_GIFT_FROM} is opening everyone's presents on the big screen!")
+    pixel_feed_add(f"📺 {EJ_GIFT_FROM.capitalize()} is opening everyone's presents on the big screen!")
     lane_changed()
     return {"ok": True, "opened": len(rows)}
 
@@ -14578,7 +14604,7 @@ def pixel_teacher(data):
     if action == "museum_list":
         return {"ok": True, "open": museum_open(), "works": museum_teacher_list(), "paint": paint_kit()}
     if action == "museum_remove":
-        return {"ok": True, "removed": museum_remove(data.get("painting"))}      # not "key": that is the admin key
+        return {"ok": True, "removed": museum_remove(data.get("painting"))}      # not "key": that is the teacher key
     if action == "arcade_let_in":      # 🕹️ open the Arcade for one student before their missions are done
         kids = [q for q in players.values() if q.get("pixel") and q["name"] == data.get("name")]
         if not kids:
@@ -15850,7 +15876,7 @@ def pixel_post(path, data):
     if path == "/pixel/teacher":
         with lock:
             if str(data.get("key", "")) != ADMIN_KEY:
-                return {"error": "Wrong admin key."}
+                return {"error": "Wrong teacher key."}
             if data.get("action") == "overview":
                 return dict(pixel_overview(), address=f"http://{get_lan_ip()}:{PORT}/pixel",
                             snow={"on": winter(), "snow_day": snow_day(), "present_day": lane_gifts_open()})     # ❄️ the ⭐ bar's Snow Day buttons
@@ -16463,7 +16489,7 @@ def cake_overview():
 
 
 def cake_teacher(data):
-    """Teacher actions on /cake/teacher (they need the admin key)."""
+    """Teacher actions on /cake/teacher (they need the teacher key)."""
     action = data.get("action")
     if action == "theme":
         cake_class["theme"] = str(data.get("theme", "")).strip()[:THEME_MAX]
@@ -16748,8 +16774,8 @@ def ranch_rancher(q, who):
             "pal": pixel.wear_cut(pixel_pal(pixel_entry(q)))}
 
 
-def load(path):
-    with open(path, "rb") as f:
+def load(name):
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), "rb") as f:
         return f.read()
 
 
@@ -16766,6 +16792,7 @@ def out_of_date():
 
 PAGES = {
     "/": ("home.html", "text/html; charset=utf-8"),
+    "/teacher": ("teacher.html", "text/html; charset=utf-8"),
     "/planet": ("planet.html", "text/html; charset=utf-8"),
     "/planet/teacher": ("planet_teacher.html", "text/html; charset=utf-8"),
     "/planet/show": ("planet_show.html", "text/html; charset=utf-8"),
@@ -16942,6 +16969,14 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._send(200, STATIC[path], PAGES[path][1], squeezed=STATIC_GZ[path], tag=STATIC_TAG[path],
                        sandbox=path in SANDBOXED)
+            return
+        if path == "/teacher/info":
+            # 🍎 For /teacher. The key goes only to a page opened on this computer by its own name.
+            host = self.headers.get("Host", "").rsplit(":", 1)[0]
+            out = {"app": APP, "address": f"http://{get_lan_ip()}:{PORT}", "local": f"http://localhost:{PORT}"}
+            if self._this_computer() and host in ("localhost", "127.0.0.1"):
+                out["key"] = ADMIN_KEY
+            self._send(200, out)
             return
         if path == "/planet/report":
             with lock:
@@ -17384,7 +17419,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/admin":
             if str(data.get("key", "")) != ADMIN_KEY:
-                self._send(200, {"error": "Wrong admin key."})
+                self._send(200, {"error": "Wrong teacher key."})
                 return
             with lock:
                 msg = admin_action(data)
@@ -17410,7 +17445,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/cake/peek":
                 # The teacher looks at a student's code for the level they're on.
                 if query.get("key", [""])[0] != ADMIN_KEY:
-                    body = {"error": "Wrong admin key."}
+                    body = {"error": "Wrong teacher key."}
                 elif not p:
                     body = {"error": "No such student."}
                 else:
@@ -17437,7 +17472,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/cake/teacher":
             with lock:
                 body = cake_teacher(data) if str(data.get("key", "")) == ADMIN_KEY \
-                    else {"error": "Wrong admin key."}
+                    else {"error": "Wrong teacher key."}
                 save_state()
                 self._send(200, body)
             return
@@ -17566,6 +17601,7 @@ class ClassroomServer(ThreadingHTTPServer):
     # Python waits for only 5 connections by default; a whole class pressing
     # Run at once overflowed that, so some got "connection reset".
     request_queue_size = 128
+    allow_reuse_address = os.name != "nt"      # on Windows it would let two servers share one port
 
 
 def get_lan_ip():
@@ -17579,17 +17615,43 @@ def get_lan_ip():
         return "127.0.0.1"
 
 
+APP = "pixel-pals-strange-planet"
+
+
+def already_running():
+    """Is this game already running on PORT? Two at once would save over each other."""
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{PORT}/teacher/info", timeout=2) as r:
+            return json.loads(r.read()).get("app") == APP
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def open_teacher_page():
+    if "--open" in sys.argv:       # the start files ask for it
+        webbrowser.open(f"http://localhost:{PORT}/teacher")
+
+
 def main():
+    if already_running():
+        print(f"It's already running: http://localhost:{PORT}/teacher")
+        open_teacher_page()
+        return
+    try:
+        server = ClassroomServer(("0.0.0.0", PORT), Handler)
+    except OSError as e:
+        sys.exit(f"Can't use port {PORT} ({e.strerror}). Another program may have it.\n"
+                 f"Pick another number, like 8010, in MAZE_PORT, or restart the computer and try again.")
     back_up_state()
     warning = save_warning()
     load_state()  # bring back the leaderboard and everyone's progress
     ip = get_lan_ip()
-    server = ClassroomServer(("0.0.0.0", PORT), Handler)
     banner = "\n".join([
         "=" * 60,
         "  PIXEL PALS and STRANGE PLANET are running!",
         "=" * 60,
-        f"  Students start here:  http://{ip}:{PORT}",
+        f"  Teacher, start here:  http://localhost:{PORT}/teacher",
+        f"  Students go to:       http://{ip}:{PORT}",
         "",
         f"  Pixel Pals:           http://{ip}:{PORT}/pixel",
         f"    teacher page:       http://localhost:{PORT}/pixel/teacher",
@@ -17605,6 +17667,7 @@ def main():
     print(banner, flush=True)
     if warning:
         print(warning, flush=True)
+    open_teacher_page()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

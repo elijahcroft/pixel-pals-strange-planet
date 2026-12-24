@@ -45,7 +45,7 @@ class EjAccountTests(unittest.TestCase):
         return mock.patch.object(server.Handler, "_this_computer", return_value=False)
 
     def test_ej_joins_from_this_computer_with_everything_open(self):
-        pid = self.post("/join", {"name": "EJ"})["id"]
+        pid = self.post("/join", {"name": "Teacher"})["id"]
         p = server.players[pid]
         for key in planet.SITE_ORDER + planet.PRACTICE_ORDER + planet.HALLOWEEN_ORDER + planet.BUILD_ORDER:
             self.assertTrue(server.planet_open(p, key), key)
@@ -65,16 +65,16 @@ class EjAccountTests(unittest.TestCase):
 
     def test_nobody_else_can_join_as_ej(self):
         with self.elsewhere():
-            self.assertIn("error", self.post("/join", {"name": "ej"}))
+            self.assertIn("error", self.post("/join", {"name": "teacher"}))
             self.assertIn("id", self.post("/join", {"name": "Ada"}))
 
     def test_ej_id_from_another_computer_counts_as_not_joined(self):
-        pid = self.post("/join", {"name": "ej"})["id"]
-        self.assertEqual(self.get(f"/planet/state?id={pid}")["you"]["name"], "ej")
+        pid = self.post("/join", {"name": "teacher"})["id"]
+        self.assertEqual(self.get(f"/planet/state?id={pid}")["you"]["name"], "teacher")
         self.assertNotIn("error", self.post("/planet/rover", {"id": pid}))
         with self.elsewhere():
             self.assertEqual(self.post("/planet/rover", {"id": pid}).get("error"), "join")
-            self.assertNotEqual((self.get(f"/planet/state?id={pid}").get("you") or {}).get("name"), "ej")
+            self.assertNotEqual((self.get(f"/planet/state?id={pid}").get("you") or {}).get("name"), "teacher")
 
 
 if __name__ == "__main__":

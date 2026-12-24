@@ -49,7 +49,7 @@
   <div class="bar no-print">
     <label>Student <select id="who"></select></label>
     <button id="print">🖨️ Print or save as PDF</button>
-    <span id="keyBox" hidden><input id="key" type="password" placeholder="Admin key"> <button id="keyGo">Open</button></span>
+    <span id="keyBox" hidden><input id="key" type="password" placeholder="Teacher key"> <button id="keyGo">Open</button></span>
     <span id="msg" class="empty"></span>
   </div>
   <div id="book"></div>
@@ -121,7 +121,7 @@ function paint(b) {
 async function load() {
   const out = await call({name}).catch(() => null);
   if (!out) { $("msg").textContent = "Couldn't reach the server."; return; }
-  if (out.error) { $("keyBox").hidden = false; $("msg").textContent = key ? out.error : "Type the admin key. It's printed when the server starts."; return; }     // no key typed yet: not "Wrong admin key."
+  if (out.error) { $("keyBox").hidden = false; $("msg").textContent = key ? out.error : "Type the teacher key. It's printed when the server starts."; return; }     // no key typed yet: not "Wrong teacher key."
   $("keyBox").hidden = true;
   $("msg").textContent = "";
   if (out.names) {

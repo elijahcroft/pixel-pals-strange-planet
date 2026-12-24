@@ -45,7 +45,7 @@ class LinesOrder(unittest.TestCase):
                                               "lines": ["for i in range(5):", "    jump()"]})
         self.assertTrue(all(len(m["lines"]) >= 2 for m in out["missions"]))
         self.assertEqual(server.pixel_teacher({"action": "strips", "chapter": "nope"})["chapter"], server.pixel.CHAPTERS[0]["key"])
-        self.assertEqual(server.pixel_post("/pixel/teacher", {"action": "strips"}), {"error": "Wrong admin key."})
+        self.assertEqual(server.pixel_post("/pixel/teacher", {"action": "strips"}), {"error": "Wrong teacher key."})
 
 if __name__ == "__main__":
     unittest.main()

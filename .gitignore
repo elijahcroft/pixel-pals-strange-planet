@@ -9,3 +9,6 @@ __pycache__/
 
 # The Arcade's backup copy of Python (tools/get_pyodide.py downloads it).
 pyodide/
+
+# Your own teacher key.
+teacher_key.txt

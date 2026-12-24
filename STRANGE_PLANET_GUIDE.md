@@ -567,7 +567,7 @@ board while they work.
 
 ## Pre-class checklist (5 minutes)
 
-- [ ] `python3 server.py`. Note the **admin key** in the banner. A server that's already
+- [ ] `python3 server.py`. Note the **teacher key** in the banner. A server that's already
       running keeps its old pages and rules, so stop it and start it again after any update.
       Mission Control shows a red warning if you've forgotten.
 - [ ] Students go to **`http://<ip>:8000/planet`** (the banner prints it).
@@ -597,7 +597,7 @@ board while they work.
       or dim, so you can see who counted their way through. A card flashes
       green or amber when they run. Sort by **Needs help first**, **Furthest
       along** or **A–Z**, or find a name.
-- [ ] The admin key and the three class switches are under **⚙ Settings**.
+- [ ] The teacher key and the three class switches are under **⚙ Settings**.
 - [ ] On a card, **Last tries on this level** opens their last 6 tries: how
       each ended, what it told them, and the code, newest first. After
       class, `scores.json` keeps them for every site (`planet` → `tries`).
@@ -616,7 +616,7 @@ board while they work.
       on the class screen, big and without their name, with "it works ✓" or
       "not working yet: can we fix it?". Good for the end-of-lesson
       discussion. **📽 Stop showing code** at the top brings back the fleet.
-      Both need the admin key, like Unlock next.
+      Both need the teacher key, like Unlock next.
 - [ ] Each time the server starts it copies `scores.json` to
       `scores.json.start-<date>-<time>` and keeps the last 5. To undo a bad
       day, stop the server and copy one back over `scores.json`.
@@ -708,7 +708,7 @@ works is how to help a neighbour.
 
 Fast students will get ahead. That's fine, because each site opens only when
 the one before is done. Slow students aren't stuck behind a wall: open the
-next site for one student from `/planet/teacher` (type the admin key once,
+next site for one student from `/planet/teacher` (type the teacher key once,
 then **Unlock next**).
 
 ## The class screen: one tab for the board

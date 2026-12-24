@@ -28,7 +28,7 @@ It's part of the same server as everything else:
 
 Students type their name (the same name brings back their progress) and go
 straight to level 1a. Calm mode and bigger text are ticks under the name box.
-The admin key printed in the terminal unlocks the teacher actions.
+The teacher key printed in the terminal unlocks the teacher actions.
 
 ## What students see
 
