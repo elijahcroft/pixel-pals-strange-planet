@@ -1,0 +1,1705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pals Class</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect width='8' height='8' rx='0' fill='%23ff5fa2'/><rect x='2' y='2' width='1' height='2' fill='%231b1530'/><rect x='5' y='2' width='1' height='2' fill='%231b1530'/><rect x='2' y='5' width='4' height='1' fill='%231b1530'/></svg>">
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1b1530; --soft: #57506e; --paper: #fff; --desk: #efeafb; --line: #dfd7f5;
+    --pop: #c9286f; --mint: #0e8f83; --warn: #b3123c; --sun: #ffd23f;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 10px 16px; background: var(--desk); color: var(--ink); font: 600 15px/1.4 ui-rounded, "Nunito", system-ui, "Segoe UI", Roboto, sans-serif; }
+  h1 { margin: 0; font-size: 20px; font-weight: 900; }
+  h2 { margin: 12px 0 5px; font-size: 16px; font-weight: 900; }
+  .jump { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -16px 0; padding: 6px 16px; background: var(--desk); border-bottom: 2px solid var(--ink); }     /* 🧭 a long page: jump to a part */
+  .jump .tab-btn { padding: 5px 14px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 900; cursor: pointer; }
+  .jump .tab-btn.on { background: var(--ink); color: #fff; }
+  .jump .tab-btn b { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 5px; border-radius: 99px; background: var(--pop); color: #fff; font-size: 13px; }
+  section.tab:not(.on) { display: none; }
+  section.tab > h2:first-child { margin-top: 12px; }
+  /* ⚙️ one switch a line, with what it does written underneath */
+  .switches { display: grid; gap: 2px 14px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .switches > details, .switches > p { grid-column: 1 / -1; }
+  .switch { display: flex; gap: 10px; align-items: flex-start; padding: 5px 6px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .switch:last-of-type { border-bottom: 0; }
+  .switch input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }
+  .switch b { display: block; font-size: 16px; }
+  .switch small { display: block; font-size: 13px; font-weight: 600; color: var(--soft); }
+  #timerTop { padding: 3px 10px; border: 2px solid var(--ink); border-radius: 999px; background: #fff3c4; font-size: 14px; font-weight: 900; cursor: pointer; }
+  .jump a { padding: 3px 10px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 800; text-decoration: none; }
+  h2[id] { scroll-margin-top: 52px; }
+  /* ❄️ 🕐 always in reach, at the end of the sticky bar */
+  .jump .ctl { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  .jump .ctl .btn { font-size: 14px; }
+  #freezeBtn { background: #dff3ff; }
+  #freezeBtn.on { background: #1b6fd1; color: #fff; animation: freeze-glow 1.6s ease-in-out infinite; }
+  @keyframes freeze-glow { 50% { box-shadow: 0 0 0 4px #1b6fd155; } }
+  #blocksBtn.on { background: var(--sun); }
+  .blocks-at { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .blocks-at input, .blocks-at select { font: inherit; padding: 3px 4px; }
+  button, select, input { font: inherit; }
+  .btn { padding: 4px 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); font-weight: 800; cursor: pointer; }
+  .btn:hover { background: #e7defd; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .address { font-size: 17px; font-weight: 900; color: var(--pop); }
+  .card { background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; padding: 8px 10px; }
+  /* ❔ explanations hide until Help is on; ⭐ the quick bar; 📺 one line per class game */
+  body:not(.helpon) .tip, body:not(.helpon) .switch small { display: none !important; }
+  .tip { font-size: 13px; color: var(--soft); }
+  .quick { display: grid; gap: 6px; margin-top: 8px; background: #fffbea; }
+  .quick .row, .games .row { gap: 6px; }
+  .btn.go { background: #dff7ee; }
+  .lbl { font-weight: 900; white-space: nowrap; }
+  .games .lbl { min-width: 8.5em; }
+  .sep { width: 2px; align-self: stretch; background: var(--line); margin: 0 4px; }
+  .games { display: grid; gap: 5px; }
+  .games .card { padding: 5px 10px; }
+  .now { font-size: 14px; color: var(--soft); }
+  #helpBtn.on { background: var(--sun); }
+  details.more summary { cursor: pointer; font-size: 14px; font-weight: 800; color: var(--soft); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 13px; color: var(--soft); padding: 4px 8px; white-space: nowrap; }
+  td { padding: 5px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  tr.stuck td { background: #fff1f3; }
+  tr.dim td { opacity: .3; }
+  .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
+  .tile { display: flex; align-items: center; gap: 5px; min-height: 46px; padding: 4px 7px; border: 2px solid var(--ink);
+          border-radius: 8px; background: var(--paper); color: var(--ink); font-family: inherit; font-weight: 800;
+          text-align: left; cursor: pointer; }
+  .tile:hover { background: #e7defd; }
+  .tile.zero { opacity: .35; cursor: default; }
+  .tile.picked { background: var(--sun); }
+  .tile .ic { font-size: 17px; line-height: 1; }
+  .tile .nm { flex: 1; font-size: 13px; line-height: 1.15; }
+  .tile b { font-size: 18px; font-weight: 900; }
+  .err { color: var(--warn); font-size: 13px; }
+  .needs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .need { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 5px; border: 2px solid var(--ink); border-radius: 10px;
+          background: #fff8e1; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .need:hover { background: #ffefb8; }
+  .need.misses { background: #fff1f3; }
+  .need.hand { background: #fff7e0; }
+  .need canvas.pal { width: 34px; height: 34px; margin: 0; }
+  .need b { display: block; font-size: 16px; }
+  .need small { display: block; font-size: 13px; color: var(--soft); font-weight: 700; }
+  .same { display: grid; gap: 6px; margin-top: 8px; }
+  .same:empty { display: none; }
+  .same p { margin: 0; padding: 6px 10px; border: 2px dashed var(--ink); border-radius: 8px; background: #f3fbfa; }
+  .same b { color: var(--mint); }
+  .same .btn { margin-top: 4px; }
+  .on-dot { color: var(--mint); font-size: 11px; margin-right: 3px; }
+  .who { display: flex; align-items: center; min-width: 150px; }
+  .look-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted #57506e88; text-underline-offset: 3px; }
+  .look-name:hover { color: var(--pop); }
+  .look-name span { font-size: 12px; opacity: .6; }
+  #look { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px; border: 3px solid var(--ink); border-radius: 12px; color: var(--ink); }
+  #look::backdrop { background: #1b153066; }
+  #look h3 { margin: 0; font-size: 20px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+  #look h3 canvas.pal { margin: 0; }
+  #look .sub { margin: 2px 0 10px; color: var(--soft); font-size: 14px; }
+  #look .job { margin: 0 0 10px; padding: 6px 10px; background: #fff8e1; border: 2px solid var(--ink); border-radius: 8px; }
+  #look pre { margin: 4px 0 10px; padding: 10px; background: #1b1530; color: #f4f0ff; border-radius: 8px; font: 600 15px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #look .label { font-size: 13px; color: var(--soft); font-weight: 800; }
+  #look .bad { color: var(--warn); }
+  #look details { margin-top: 8px; }
+  #look summary { cursor: pointer; font-weight: 800; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .each-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+  .each-list label, .each-list .each-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 8px; }
+  .each-list label.own, .each-list .each-row.own { border-color: var(--ink); background: #fff8e1; }
+  .each-list select { padding: 2px 4px; border: 2px solid var(--ink); border-radius: 6px; }
+  #poster-page { display: none; }
+  @media print {
+    body > *:not(#poster-page) { display: none !important; }
+    #poster-page { display: block; text-align: center; font-family: system-ui, sans-serif; }
+    #poster-page h1 { margin: 0 0 18px; font-size: 40px; }
+    #posterGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    #posterGrid div { break-inside: avoid; }
+    #posterGrid canvas.pal { display: block; width: 150px; height: 150px; margin: 0 auto 6px; background: none; }
+    #posterGrid div { position: relative; }
+    #posterGrid canvas.pet { position: absolute; right: 4px; top: 96px; width: 56px; height: 64px; image-rendering: pixelated; }
+    #posterGrid b { font-size: 20px; }
+  }
+  canvas.pal { width: 40px; height: 40px; margin-right: 8px; vertical-align: middle; image-rendering: pixelated; background: #f6f3fd; border-radius: 4px; }
+  .arcade-list { display: grid; gap: 8px; margin-top: 10px; }
+  .arcade-list article { padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px; background: #fffdf6; }
+  .arcade-list article > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .arcade-list pre { max-height: 320px; overflow: auto; margin: 6px 0 0; padding: 8px; border-radius: 8px; background: #1f1933; color: #f4efff; font-size: 13px; }
+  .museum-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+  .museum-list figure { margin: 0; padding: 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fffdf6; display: grid; gap: 4px; }
+  .museum-list canvas { width: 100%; height: auto; image-rendering: pixelated; border: 3px solid #8a5a33; }
+  .museum-list figcaption { font-size: 13px; }
+  .made-list { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  .made-list td { padding: 6px 4px; border-top: 1px solid #0001; vertical-align: middle; }
+  .made-list input { width: 11em; padding: 4px 6px; font: inherit; }
+  #muralPic { display: block; width: 100%; max-width: 440px; height: auto; image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 10px; background: #fffdf6; }
+  .mural-side { flex: 1; min-width: 220px; display: grid; gap: 7px; align-content: start; }
+  .mural-side select { max-width: 100%; padding: 5px; border: 2px solid var(--ink); border-radius: 8px; font: inherit; }
+  .mural-side p { margin: 0; font-size: 14px; color: var(--soft); }
+  .feed { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+  .bar { height: 14px; background: #e7defd; border: 2px solid var(--ink); border-radius: 7px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--sun); }
+  #gate { max-width: 360px; margin: 60px auto; }
+  #gate input { width: 100%; margin: 8px 0; padding: 8px; border: 2px solid var(--ink); border-radius: 8px; }
+  #gateNote { color: var(--warn); }
+</style>
+</head>
+<body>
+<form id="gate" class="card" hidden>
+  <h1>Pixel Pals class</h1>
+  <p style="margin:6px 0 0">Type the admin key. It's printed when the server starts.</p>
+  <input id="key" type="password" aria-label="Admin key" autocomplete="off">
+  <button class="btn">Open</button>
+  <p id="gateNote"></p>
+</form>
+
+<dialog id="look" aria-labelledby="lookName">
+  <div class="top"><h3 id="lookName"></h3><button class="btn" id="lookClose" aria-label="Close">✕</button></div>
+  <div id="lookBody"></div>
+</dialog>
+<div id="page" hidden>
+  <div class="top">
+    <h1>Pixel Pals class</h1>
+    <span class="address" id="address"></span>
+  </div>
+  <nav class="jump" aria-label="Jump to">
+    <button class="tab-btn" data-tab="now">🙋 Now</button>
+    <button class="tab-btn" data-tab="run">🎛️ Run</button>
+    <button class="tab-btn" data-tab="switches">⚙️ Switches</button>
+    <button class="tab-btn" data-tab="work">🎨 Work</button>
+    <button class="tab-btn" data-tab="after">📝 After</button>
+    <span class="ctl">
+      <button class="btn" id="timerTop" hidden title="The class timer"></button>
+      <button class="btn" id="helpBtn" aria-pressed="false" title="Show or hide the explanations under everything">❔ Help</button>
+      <button class="btn" id="blocksBtn" aria-pressed="false" title="Every student's screen shows the class as 6 boxes, with the time. A box colours in as its minutes pass, so the empty boxes are the minutes left. Set when class starts and how long it lasts next to this button; with no start time it's the clock's hour, 10 minutes a box. Uses this computer's clock.">🕐 Hour blocks</button>
+      <label class="blocks-at" title="When class starts and how long it lasts. The 6 boxes split that time. No start time = the clock's hour.">from <input type="time" id="blocksStart" step="300"> for <select id="blocksMins"><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option></select></label>
+      <button class="btn" id="freezeBtn" aria-pressed="false" title="Covers every student's screen with 👀 Eyes on the teacher. No clicks or typing get through. Their work stays just as it is. Press again to unfreeze.">❄️ Freeze screens</button>
+    </span>
+  </nav>
+
+  <!-- ⭐ The things used every lesson, on every tab -->
+  <div class="card quick" id="quick">
+    <div class="row">
+      <b class="lbl" id="t-lesson" title="New missions, 🎨 Your turns and 🐞 Fix its all count, from when you press start. Minutes count while 💻 Code is on their screen. Draw and the Hang out stay shut until both are done. It stays on until you stop it.">📚 Lesson</b>
+      <select id="lessonNeed" aria-label="How many missions"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+      <span>missions +</span>
+      <select id="lessonMins" aria-label="How many minutes on Code"><option value="0">no time</option><option value="10">10 min</option><option value="15" selected>15 min</option><option value="20">20 min</option><option value="25">25 min</option><option value="30">30 min</option><option value="40">40 min</option></select>
+      <button class="btn go" id="lessonOn">📚 Start lesson time</button>
+      <button class="btn" id="lessonOff" hidden>⏹ Stop, open everything</button>
+      <span class="sep"></span>
+      <b class="lbl" id="t-timer" title="Every screen (and the projector) shows a ring that empties, with a word at 2 minutes and 30 seconds. Nothing is closed by force.">⏱️ Timer</b>
+      <select id="timerMins" aria-label="How many minutes"><option>2</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select>
+      <span>min, then</span>
+      <select id="timerThen" aria-label="What comes next"><option value="hang">🎉 Hang out time</option><option value="code">💻 Coding time</option><option value="stop">🧹 Pack up</option></select>
+      <button class="btn go" id="timerOn">⏱️ Start</button>
+      <button class="btn" id="timerOff" hidden>⏹ Stop the timer</button>
+      <span id="timerLeft" style="font-size:14px" hidden></span>
+    </div>
+    <div class="row">
+      <b class="lbl" id="t-hang">🎉 Hang out</b>
+      <button class="btn go" id="roomOpen"></button>
+      <button class="btn" id="party">🎉 Party now</button>
+      <button class="btn" id="snowDay" hidden title="Snow on every place, 🛍️ Market Street right next to the Park, and a ❄️ present from you under every student's tree in Tree Lane (a Snowflake egg: every pet in it is Legendary). Press 🎁 Present day when everyone may open theirs.">❄️ Snow Day</button>
+      <button class="btn" id="quickPresent" hidden title="Every present under the trees can be opened, including the Snow Day present.">🎁 Present day!</button>
+      <button class="btn" id="ejGiftsBtn" hidden title="A tree (or a 🕎 menorah) and a present from you for every kid who's on now: a super rare pet, a rare ride and a new room. Then open them all on the big screen.">🎁 Presents from ej</button>
+      <span class="sep"></span>
+      <b class="lbl" id="t-note">📣 Say</b>
+      <button class="btn" data-all="⏰ 5 minutes left! Finish what you're doing.">⏰ 5 min left</button>
+      <button class="btn" data-all="👀 Eyes on the board, please!">👀 Eyes on board</button>
+      <button class="btn" data-all="💾 Time to stop. Your work is saved. Great job today!">💾 Time to stop</button>
+      <button class="btn" data-all="🎉 Great work today, everyone!">🎉 Great work</button>
+      <input id="allText" maxlength="140" placeholder="Or type a note…" aria-label="Your own note for everyone" style="flex:1;min-width:140px;padding:4px 8px;border:2px solid var(--ink);border-radius:8px">
+      <button class="btn" id="allSend">📣 Send</button>
+      <span id="allNote" style="font-size:14px;color:var(--mint)" aria-live="polite"></span>
+    </div>
+    <div class="row" id="ejGiftsPanel" hidden style="flex-direction:column;align-items:stretch;gap:6px;background:#f3f0ff;border-radius:12px;padding:8px 10px">
+      <div style="font-size:14px">🎁 <b>Presents from ej</b>: every kid who's on now gets a tree (or a 🕎 menorah, tap a name to switch) and a present under it: a super rare pet (always 👑 Legendary, 1 in 5 a 🌈 Mythic, with chances of ✨ Shiny, 💡 Neon, 🐘 Huge or 🦕 Titanic) + a rare 🛹 ride (1 in 3 a 👑 Legendary one) + a new room for their home. Kids can't open it themselves: press 📺 to open them on the board, one by one (only kids who are on now; anyone who left keeps theirs under the tree until they're back). Kids who come in later: press 🎁 Give again. <b>Press 🎁 Give again any time</b>: kids who already opened theirs get a 🎉 fun bundle (wings, something to wear, an egg to hatch, something that moves for their home). Presents kids open themselves pop up on the board too.</div>
+      <div id="ejGiftsKids" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn go" id="ejGiftsGive">🎁 Give presents</button><button class="btn go" id="ejGiftsOpen">📺 Open them on the board</button><button class="btn" id="ejGiftsAgain">🔁 Play it on the board again</button><button class="btn" id="ejGiftsLook">↻ Refresh</button><span id="ejGiftsNote" style="font-size:14px;color:var(--soft)"></span></div>
+    </div>
+  </div>
+
+  <section class="tab" data-tab="now" aria-label="🙋 Right now">
+  <div class="card" id="stuckCard" hidden style="border-color:#e0245e">
+    <b id="stuckWhat"></b> <span id="stuckWho" style="font-size:14px;color:var(--soft)"></span>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="stuckHint">💡 Send them the first hint</button>
+      <button class="btn" id="stuckBug">🐛 Put it up as Bug of the day</button>
+      <button class="btn" id="stuckIdea">📅 Make its chapter today's idea</button>
+    </div>
+  </div>
+
+  <h2 id="t-needs">🙋 Needs you now</h2>
+  <div class="card">
+    <div id="needs" class="needs" aria-live="polite"></div>
+    <div id="same" class="same"></div>
+    <p id="feels" style="margin:8px 0 0;font-size:15px" hidden></p>
+    <p id="away" style="margin:8px 0 0;font-size:14px" hidden></p>
+    <p class="tip" id="needsHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Students on Pixel Pals right now who haven't run any code in 6 minutes, haven't finished a mission in 10, or got 3 tries in a row wrong. Tap a name to see their mission and code. 🧩 is a problem 2 or more students got in the last 10 minutes.
+  </div>
+
+  <h2 id="t-class">📊 Where the class is</h2>
+  <div class="card">
+    <div id="strip" class="strip" aria-label="Chapters: how many students are on each"></div>
+    <p id="stripHint" style="margin:6px 0 0;font-size:13px;color:var(--soft)">Tap a tile to highlight those students. Tap it again to show everyone.</p>
+  </div>
+
+  <h2>Who's where</h2>
+  <p id="graspClass" class="card" style="font-weight:800" hidden></p>
+  <div class="card scroll">
+    <label class="row" style="gap:6px;margin-bottom:6px;font-size:14px"><input type="checkbox" id="onlyOn"> Only students on Pixel Pals right now <span class="on-dot">●</span></label>
+    <table>
+      <thead><tr><th>Name</th><th>Mission</th><th>Tries here</th><th>Stars</th><th title="Missions where they changed the code themselves, and 🐞 bugs they fixed">🎨 Your turns</th><th title="🧠 guide lines typed from memory (not copied key by key) · 💎 missions mastered (3 stars, Your turn and Fix it) · 🔮 today's quiz, right of answered · 💡 questions about what code means, right first time">🧠 Learning</th><th>Drawings</th><th>🎬 Show</th><th>Trophies</th><th>Hang out</th><th>Last problem</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="none" style="margin:8px 0 0;color:var(--soft)" hidden>Nobody has opened Pixel Pals yet.</p>
+    <p id="bigShowNote" style="margin:8px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
+  </div>
+
+  <h2>🎉 Class party meter</h2>
+  <div class="card">
+    <div class="row"><b id="classStars" style="white-space:nowrap"></b><div class="bar" style="flex:1"><i id="classBar"></i></div></div>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)" id="classGoal"></p>
+  </div>
+
+  </section>
+
+  <section class="tab" data-tab="run" aria-label="🎛️ Run the class">
+  <h2>🎉 Hang out fun</h2>
+  <div class="card">
+    <div class="row">
+      <button class="btn" id="eggs" title="Every student gets an egg to hatch in 🐾 Pets (they get it next time they come if they're away)">🥚 Egg for everyone</button>
+      <button class="btn" id="shower" title="Stars fall in the Hang out for 14 seconds and pals run to catch them. Just for fun: no coins. Showers only come when you press this.">🌠 Star shower</button>
+      <button class="btn" id="rush" title="For 5 minutes every coding mission pays double coins. Every screen shows a countdown.">⚡ Double coins (5 min)</button>
+      <button class="btn" id="swarm" title="About 2 bugs for each student, spread over the Hang out for 5 minutes. Walking onto one shows a few lines of code: tap the line with the bug, then pick the fix. Each student gets code at their level. Everyone fills one class jar; when it's full, everyone who caught one gets a bonus. Press again to send it away.">🐞 Bug swarm (5 min)</button>
+      <button class="btn" id="classBreather" title="Every student's screen shows their own pal breathing slowly 3 times (about 30 seconds), next to a for loop that lights up line by line. Good after a loud moment. Students can stop it.">🫧 Breather</button>
+      <button class="btn" id="codeRace">💻 Code race for everyone</button>
+      <button class="btn" id="endGame" hidden>⏹ End this game</button>
+      <button class="btn" id="photo">📸 Class photo</button>
+    </div>
+    <p id="roomGame" style="margin:6px 0 0;font-size:14px;font-weight:800" hidden></p>
+    <p id="roomOpenHouse" style="margin:4px 0 0;font-size:14px;font-weight:800" hidden></p>
+    <details class="more" style="margin-top:6px"><summary>What's happening in the Hang out</summary>
+    <p id="roomPark" style="margin:6px 0 0;font-size:14px"></p>
+    <p id="roomJobs" style="margin:6px 0 0;font-size:14px"></p>
+    <p id="roomChests" style="margin:4px 0 0;font-size:14px"></p>
+    <p id="roomHere" style="margin:6px 0 0;font-size:14px"></p>
+    <p id="roomSaid" style="margin:4px 0 0;font-size:14px;color:var(--soft)"></p>
+    <div id="roomPlaced" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:14px"></div>
+    <div id="propPool" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:14px"></div>
+    </details>
+    <details id="petLogBox" class="more" style="margin-top:6px" hidden><summary>🤝 Pet trades and sales</summary>
+      <p class="tip" style="margin:4px 0">Every pet trade and every pet bought at a stall, newest first. ↩️ Undo gives the pets and coins back, for example if a younger student was talked into a bad deal.</p>
+      <ul id="petLog" style="margin:4px 0;padding-left:18px;font-size:14px"></ul></details>
+    <p id="roomBirthday" style="margin:4px 0 0;font-size:14px;font-weight:800" aria-live="polite" hidden></p>
+  </div>
+
+  <h2>📚 Lesson time</h2>
+  <div class="card">
+    <p class="tip" style="margin:0">New missions, 🎨 Your turns and 🐞 Fix its all count, from when you press start (at the top). ⏱️ Minutes count while 💻 Code is on their screen, so a student who finishes the missions fast keeps coding until the time is up. It stays on until you stop it.</p>
+    <p id="lessonWho" style="margin:0;font-size:14px" hidden></p>
+    <details id="lessonEach" style="margin-top:6px" open>
+      <summary>🧒 A different number for some students</summary>
+      <p class="tip" style="margin:6px 0">Tap − or + to give a student fewer or more missions than the class. It saves straight away and stays for the next lessons too. ↺ puts them back on the class number. 0 means never locked.</p>
+      <label class="row" style="gap:6px;margin:6px 0;font-size:14px"><input type="checkbox" id="lessonEachAll"> Show students who aren't on too</label>
+      <div id="lessonEachList" class="each-list"></div>
+    </details>
+    <details id="speedEach" style="margin-top:6px">
+      <summary>🧭 Speed and 🔈 easy reading for some students</summary>
+      <p class="tip" style="margin:6px 0">🐢 Gentle: the guide shows every line to look at and stays on, even in the guide-off chapters. 🐇 Fast: every mission starts with the guide off (they can bring it back with 🖐 Show me). Pip's idea, from their last few missions, is in brackets. 🔈 Easy reading: bigger words with more space, and each step is read out loud by itself. Students don't see this.</p>
+      <div id="speedEachList" class="each-list"></div>
+    </details>
+  </div>
+
+  <h2>📺 Projector and class games</h2>
+  <div class="games">
+  <div class="card row">
+    <b class="lbl">📅 Idea</b>
+    <select id="ideaPick" aria-label="Today's chapter"></select>
+    <button class="btn" id="ideaSet">📅 Show it</button>
+    <button class="btn" id="ideaClear">Clear</button>
+    <button class="btn" id="stripsOpen" title="A page to print: this chapter's code as strips to cut out and put in order">✂️ Paper strips</button>
+    <span id="ideaNow" class="now"></span>
+    <span class="tip">The projector shows it big for 5 minutes, with one example. Each student's Missions map points them to it: keep going if they're behind, its 🏗️ Show it off build if they're past it.</span>
+  </div>
+
+  <form class="card row" id="lsForm">
+    <b class="lbl">🧪 Try a line</b>
+    <input id="lsText" maxlength="120" autocomplete="off" spellcheck="false" placeholder='len("Luna")' aria-label="One line of Python" style="font:700 15px ui-monospace,monospace;min-width:14em">
+    <button class="btn" id="lsGo">🧪 Show it</button>
+    <button class="btn" type="button" id="lsClear" hidden>Clear</button>
+    <span id="lsNow" class="now">2 min on the projector.</span>
+    <span class="tip">Type one line: the projector shows it big with what Python says (len("Luna") ➜ 4). Good for explaining one idea live.</span>
+  </form>
+
+  <div class="card row">
+    <b class="lbl">🐲 Bug monster</b>
+    <button class="btn" id="monsterStart">🐲 Let the Bug monster in</button>
+    <button class="btn" id="monsterEnd" hidden>Send it away</button>
+    <span id="monsterNow" class="now"></span>
+    <span class="tip">A monster for the whole class to beat by coding. Every new mission, 🎨 Your turn and 🐞 Fix it anyone finishes is one hit. It needs 3 hits for each student here now. The projector shows one health bar, no names. When it falls, every student who hit it gets 🪙 20 and a 🎟️ golden ticket. It leaves at the end of the day.</span>
+  </div>
+
+  <div class="card row">
+    <b class="lbl">⌨️ Symbol race</b>
+    <button class="btn" id="srStart">⌨️ Start a 1-minute race</button>
+    <button class="btn" id="srEnd" hidden>Finish</button>
+    <span id="srNow" class="now"></span>
+    <span class="tip">Every student's screen opens the ⌨️ Symbol warm-up at once. The projector shows one class total and the symbols nobody has typed yet. No names, no ranking.</span>
+  </div>
+
+  <div class="card row">
+    <b class="lbl">🧩 Class puzzle</b>
+    <select id="cpPick" aria-label="Which mission"></select>
+    <button class="btn" id="cpStart">🧩 Put it up</button>
+    <button class="btn" id="cpPlace" hidden>📌 Place the most picked</button>
+    <button class="btn" id="cpEnd" hidden>Finish</button>
+    <b id="cpMsg" style="color:#b3123f"></b>
+    <span id="cpNow" class="now">Class picks the next line.</span>
+    <span class="tip">One mission's lines, shuffled, on the projector. Each student taps which line comes next on their own screen; you place the line most picked. Wrong: it shakes and they pick again. No typing, no names.</span>
+  </div>
+
+  <div class="card row">
+    <b class="lbl">⛳ Shortest code</b>
+    <select id="swPick" aria-label="Which mission"></select>
+    <button class="btn" id="swStart">⛳ Show shortest</button>
+    <button class="btn" id="swReveal" hidden>👀 Show whose they are</button>
+    <button class="btn" id="swEnd" hidden>Finish</button>
+    <span id="swNow" class="now"></span>
+    <span class="tip">The projector shows the 3 shortest different answers that work, with no names, so the class can talk about how they do it. You choose when to show names.</span>
+  </div>
+
+  <div class="card row">
+    <b class="lbl">🐛 Bug of the day</b>
+    <button class="btn" id="bdStart">🐛 Put a bug up</button>
+    <button class="btn" id="bdReveal" hidden>✅ Show the answer</button>
+    <button class="btn" id="bdEnd" hidden>Finish</button>
+    <span id="bdNow" class="now">2 minutes, whole class.</span>
+    <span class="tip">A short buggy program from a Fix it most of the class has done. Everyone taps the line with the bug on their own screen; then show the answer.</span>
+  </div>
+
+  <div class="card row">
+    <b class="lbl">🎯 Class goal</b>
+    <select id="goalPick"></select>
+    <button class="btn" id="goalSet">🎯 Set</button>
+    <button class="btn" id="goalClear">Clear</button>
+    <span id="goalNow" class="now"></span>
+  </div>
+  <div class="card row">
+    <b class="lbl">🏆 Together</b>
+    <input id="teamNeed" type="number" min="1" max="5000" value="200" style="width:80px" aria-label="How many">
+    <select id="teamWhat" aria-label="What to count"><option value="lines">💻 lines of code</option><option value="missions">⭐ missions finished</option><option value="fixed">🐞 Fix its</option><option value="remixed">🎨 Your turns</option><option value="memory">🧠 lines typed from memory</option><option value="mastered">💎 missions mastered</option></select>
+    <button class="btn" id="teamSet">🏆 Set</button>
+    <button class="btn" id="teamClear">Clear</button>
+    <span id="teamNow" class="now"></span>
+    <span class="tip">The whole class adds up together. Reached: 10 🪙 for everyone who helped, and a 🏆 class cup.</span>
+  </div>
+
+  <div class="card row">
+    <b class="lbl">🔓 Open missions</b>
+    <select id="openTo"></select>
+    <button class="btn" id="openGo">Open up to here</button>
+    <button class="btn" id="poster">🖨️ Class poster</button>
+    <span class="tip">Students can always go past this by finishing missions.</span>
+  </div>
+
+  <h2 id="t-ranch">🐾 Creature Ranch</h2>
+  <div class="card">
+    <div class="switches">
+    <label class="switch"><input type="checkbox" id="ranchOn" checked><span><b>🐾 The Ranch tab</b><small>Students write one program for their pal, then press ▶ Run the day. The pal feeds, washes and plays with creatures, digs rock and hatches eggs. The same program runs again every day, so loops and if pay off. When off, nobody sees the tab. Nothing is lost.</small></span></label>
+    <label class="switch"><input type="checkbox" id="ranchAll"><span><b>🔓 Open the ranch for everyone</b><small>Off: a student gets the 🐾 Ranch when they finish 🔁 Again! Again! (for loops). On: everyone gets it now, with the first words (walk, feed, wash, pet, collect, hatch, dig).</small></span></label>
+    <label class="switch"><input type="checkbox" id="ranchWords"><span><b>🔤 Open every ranch word</b><small>Off: new words open as students finish chapters, like <code>if hungry():</code> after 🧠 Smart Pal and <code>bag()</code> after 📋 My List. On: every word is open for everyone, so the later jobs open too.</small></span></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <b>🏆 Class goal:</b> <span id="ranchGoalNow"></span>
+      <input id="ranchGoalNeed" type="number" min="1" max="100000" style="width:90px" aria-label="Hearts the class needs">
+      <button class="btn" id="ranchGoalSet">Set it</button>
+    </div>
+    <p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Every ❤️ a creature gets at night, on anyone's ranch, counts. When the class gets there, everyone with a ranch gets a ✨ sparkly egg and the next goal is 1.5 times bigger. The projector shows it as one bar, with no names. 🙋 = on the same job for 5 days or more.</p>
+    <div class="scroll"><table id="ranchTable" hidden><thead><tr><th>Name</th><th>Days run</th><th>Creatures</th><th>📖 Book</th><th>🎯 Job</th><th title="Lines in the pal's program, not counting empty lines or # notes">Lines in their program</th></tr></thead><tbody id="ranchRows"></tbody></table></div>
+    <p id="ranchNone" style="margin:6px 0 0;font-size:14px;color:var(--soft)">Nobody has run a ranch day yet.</p>
+  </div>
+
+  <div class="card row">
+    <b class="lbl">📋 Recap</b>
+    <button class="btn" id="recapGo">📋 Show today's recap</button>
+    <span class="tip">A big, cheerful look at today on the projector. It closes by itself after 2 minutes.</span>
+    <span id="recapNote" class="now" style="font-weight:800" aria-live="polite" hidden></span>
+  </div>
+  </div>
+
+  </section>
+
+  <section class="tab" data-tab="switches" aria-label="⚙️ Switches">
+  <h2 id="t-switches">⚙️ Switches for the whole class</h2>
+  <div class="card switches">
+  <label class="switch"><input type="checkbox" id="roomTyping"><span><b>Let them type their own words</b><small>On: students type their own words to say in the Hang out (rude words are turned away). Off: they pick from ready-made words.</small></span></label>
+  <label class="switch"><input type="checkbox" id="memoryOn" checked><span><b>🪜 Ease students into typing lines themselves</b><small>When on, the guide shows less for a kind of line each time a student types it well: the whole line to look at and type, then gaps, then from memory. More help comes back by itself when they miss, but never key by key. When off, every line shows the whole line to look at and type.</small></span></label>
+  <label class="switch"><input type="checkbox" id="graspOn" checked><span><b>💡 Help students see what code means</b><small>Before a new idea, students tap one part of some code and watch what changes. Before one line of a kind they know, they pick it by what it does. Labels under the keys say what each piece is for. No marks, no timer, and a Skip on each.</small></span></label>
+  <label class="switch"><input type="checkbox" id="boltOn" checked><span><b>🤖 Bolt, handshakes, doorbells and the cave</b><small>Bolt hides in the Hang out each day and does what its student codes. After a high-five, two students can each code half of a handshake. At Night, three students light three stones with code to open the Crystal cave. At home, students code a doorbell. When off, these rest. Nothing is lost.</small></span></label>
+  <label class="switch"><input type="checkbox" id="asksOn" checked><span><b>🙋 Ask a friend</b><small>A student stuck on a mission (2 misses) can ask. Pixel Pals picks one classmate here who has finished it; they say yes or not now. If the stuck student then wins it, the helper gets 5 🪙.</small></span></label>
+  <details id="symbolsBox" hidden><summary>⌨️ Keys the class still hunts for</summary><p class="tip">From the ⌨️ Symbol warm-up (in each student's Missions). Slowest first: the middle time to find each key, and wrong keys pressed.</p><ul id="symbolsList"></ul></details>
+  <details id="orderBox" hidden><summary>🧩 Who uses Lines in order</summary><p class="tip">Students who tapped the lines into order instead of typing, in the last 7 days. Many times may mean typing is hard for them: try the 🐢 gentle pace, or sit with them for one mission.</p><ul id="orderList"></ul></details>
+  <details id="helpsBox" hidden><summary>🤝 Who helped whom</summary><ul id="helpsList"></ul></details>
+  <label class="switch"><input type="checkbox" id="checkinOn" checked><span><b>💛 Daily feelings check-in</b><small>Once a day, a student coming back taps how they feel (Happy, Calm, Silly, Sleepy, Sad, Cross). Only this page sees it, under 🙋 Needs you. Sad or Cross offers a 🫧 breather.</small></span></label>
+  <label class="switch"><input type="checkbox" id="checksOn" checked><span><b>🔮 Pip's check before some missions</b><small>Every few missions, the next one opens after three short questions about code the student already wrote. Nobody can fail: a wrong pick gets a hint and another go. When off, missions open straight away. Turning it back on never locks a mission a student already reached.</small></span></label>
+  <label class="switch"><input type="checkbox" id="magicOn" checked><span><b>🪄 Magic and rides in the Hang out</b><small>A student who finishes every mission of a chapter wins its magic: a trick their pal does in the Hang out, like growing giant. With every gem in the chapter it turns SUPER. When off, nobody can do magic or go on the Fun Park rides. Nothing is lost, titles stay, and coding still builds the park.</small></span></label>
+  <label class="switch"><input type="checkbox" id="postcardsOn" checked><span><b>💌 Code postcards</b><small>A student writes a tiny program (up to 6 lines) and sends it to a friend they have high-fived, from 🧢 Me in the Hang out. The friend watches the sender's pal do it. 3 a day each. Rude words are turned away, and you can read them all under 🎨 Their work. When off, nobody can send or open one. Nothing is lost.</small></span></label>
+  <label class="switch"><input type="checkbox" id="extrasOn"><span><b>✨ Extras</b><small>Off: students don't see five little-used buttons: 🔧 toy code in the Hang out, 🏗️ Show it off and 🎬 Free stage on the Missions map, ⛳ Fewer lines after a win, 🧪 Try a line under the code. A student who has already used one keeps it, and the Free stage still opens by itself once every mission is done. On: everyone sees them. Nothing is lost either way.</small></span></label>
+  <label class="switch"><input type="checkbox" id="shellsOn" checked><span><b>🐚 Shells on islands after missions</b><small>Each new mission a student finishes washes a shell up on their own island (6 at most wait there). A shell opens into a creature for their island. When off, missions don't give shells. Shells already there and creatures stay.</small></span></label>
+  <label class="switch"><input type="checkbox" id="tabsSteps" checked><span><b>🔓 Hang out opens step by step as students code</b><small>A new student starts with 6 Hang out buttons (Games, Do, Say, Go to, Me, Unlock). Coding opens the rest two at a time: Home and Pets after 5 missions, Your turns or Fix its, Shop and Art after 7, Make and Party after 9. Students who were in the Hang out before keep everything. Turn this off to open every button for everyone right now.</small></span></label>
+  <p id="tabsWho" class="small" hidden style="margin:4px 0 0;font-weight:700"></p>
+  </div>
+
+  <h2>🔋 Pal power</h2>
+  <div class="card">
+    <div class="row">
+      <span>Students code to keep playing in the Hang out:</span>
+      <select id="powerSpeed" aria-label="How long power lasts"><option value="off">Off</option><option value="relaxed">Relaxed (full lasts 20 min)</option><option value="normal">Normal (15 min)</option><option value="lots">Lots of coding (10 min)</option></select>
+    </div>
+    <p class="tip" style="margin:6px 0 0;font-size:14px;color:var(--soft)">Changing a toy's code adds a third, a chest or a Code race about half, and a mission fills it. A sleepy pal can still walk and talk. Press Fill for someone having a hard day.</p>
+    <p id="powerWho" style="margin:8px 0 0;font-size:14px" hidden></p>
+  </div>
+
+  </section>
+
+  <section class="tab" data-tab="work" aria-label="🎨 Their work">
+  <h2 id="t-kidmissions" hidden>✍️ Class missions students made</h2>
+  <div class="card" hidden>
+    <p class="tip" style="margin:0 0 6px;font-size:14px;color:var(--soft)">A student turns a Free stage show into a mission for the class. Pip has already checked their own code does it. Nobody sees it until you approve it.</p>
+    <div id="kidMissions">None yet.</div>
+  </div>
+  <h2 id="t-mural">🖼️ Class mural</h2>
+  <div class="card">
+    <div class="row" style="align-items:flex-start;gap:14px">
+      <canvas id="muralPic" width="400" height="240" aria-label="The class mural"></canvas>
+      <div class="mural-side">
+        <p id="muralIdea"></p>
+        <p id="muralTotal"></p>
+        <div class="row">
+          <button class="btn" id="muralClear">🧽 Clear all</button>
+          <button class="btn" id="muralDownload">💾 Download PNG</button>
+        </div>
+        <p class="tip">Download the PNG to keep it or print it.</p>
+        <label for="muralWho" style="font-weight:800">Remove one student's squares:</label>
+        <select id="muralWho" aria-label="Pick a student who painted"></select>
+        <div><button class="btn" id="muralRemove">↶ Remove their squares</button></div>
+        <p id="muralNote" aria-live="polite" hidden></p>
+      </div>
+    </div>
+  </div>
+
+  <h2>🏛️ Museum</h2>
+  <div class="card">
+    <p id="museumState" style="margin:0 0 8px"></p>
+    <div class="row"><button class="btn" id="museumLook">👀 Look at the paintings</button></div>
+    <div class="row" style="margin-top:8px"><span>🌟 Theme this week:</span><input id="themeText" maxlength="24" placeholder="Animals, Under the sea…" style="width:200px" aria-label="Museum theme">
+      <button class="btn" id="themeSet">🌟 Set it</button><button class="btn" id="themeClear">No theme</button>
+      <span id="themeNow" class="now"></span><span class="tip">Students mark one Museum painting for it; those go up first, with a blue star.</span></div>
+    <p class="tip" style="margin:6px 0 0;font-size:14px;color:var(--soft)">Students paint in 🖼️ Art → 🎨 Paint a picture. Taking a painting down removes it, and every copy friends bought, from everyone's homes.</p>
+    <p id="museumNote" aria-live="polite" hidden></p>
+    <div id="museumList" class="museum-list"></div>
+  </div>
+
+  <h2 id="t-arcade">🕹️ Arcade</h2>
+  <div class="card">
+    <p class="tip" style="margin:0 0 8px">Students who finish every mission make games in real Python here and post them for the class.
+      Games run sealed off in each student's browser.</p>
+    <div class="row"><label>Open it early for <select id="arcadeWho"></select></label>
+      <button class="btn" id="arcadeLetIn">🔓 Open the Arcade</button></div>
+    <p id="arcadeOpen" style="margin:8px 0 0"></p>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:700;margin-top:8px" title="On: once a game is posted, everyone with the Hang out gets the 🕹️ Arcade tab to play it. Off: only students who can make games see the Arcade."><input type="checkbox" id="arcadePlayOn" checked> 🕹️ Everyone with the Hang out can play posted games</label>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:700;margin-top:8px" title="Students who have posted a game type their own game idea and get a plan of small steps from DeepSeek. Only the idea's words and, for 🆘, their code are sent: no names."><input type="checkbox" id="arcadeIdeasOn"> 💭 Idea helper: plan your own game (DeepSeek)</label>
+    <p id="arcadeAiNote" style="margin:2px 0 0;font-size:14px;color:var(--soft)"></p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="arcadeLook">👀 Look at the games</button>
+      <button class="btn" id="arcadeIdeasLook">💭 Ideas students typed</button></div>
+    <div id="arcadeIdeas" class="arcade-list"></div>
+    <p class="tip" style="margin:6px 0 0;font-size:14px;color:var(--soft)">🎬 Big screen: play it on the projector. 🗑️ Take it down: it stays in its maker's games to fix.</p>
+    <p id="arcadeNote" aria-live="polite" hidden></p>
+    <div id="arcadeList" class="arcade-list"></div>
+  </div>
+
+  <h2>✏️ Names students typed</h2>
+  <div class="card">
+    <div class="row"><button class="btn" id="madeLook">👀 See the names</button></div>
+    <p class="tip" style="margin:6px 0 0;font-size:14px;color:var(--soft)">Students name the things they make in ✏️ Make. Rude words are turned away, but a name can still be unkind. Rename one, or press Hide to call it just “Toy”, “Snack” and so on. Friends see the new name straight away.</p>
+    <p id="madeNote" aria-live="polite" hidden></p>
+    <table class="made-list" id="madeList"></table>
+    <h3 style="margin:14px 0 4px;font-size:17px">🗂️ Students' cards</h3>
+    <p class="tip" style="margin:0;font-size:14px;color:var(--soft)">After the 🗂️ Pet card mission, a student can code a card about themselves (up to 5 short facts). Friends see it when they high-five them. Clear one that isn't kind: they can make a new one. 📺 Whose card? puts one on the projector as Python with no name, for the class to guess; 🙋 Reveal shows whose it is.</p>
+    <table class="made-list" id="cardList"></table>
+    <h3 style="margin:14px 0 4px;font-size:17px">💌 Code postcards</h3>
+    <p style="margin:0"><button class="btn" id="postcardLook">👀 See the postcards</button> <span class="tip">Tiny programs students sent to friends (each student keeps the newest 10). Rude words are turned away, but code can still be unkind. 🗑️ takes one out of the friend's box.</span></p>
+    <table class="made-list" id="postcardList"></table>
+    <h3 style="margin:14px 0 4px;font-size:17px">🌲 Tree Lane</h3>
+    <p style="margin:0;font-size:14px;color:var(--soft)">❄️ <b>Snow Day</b> (the button in the ⭐ bar at the top): snow on every place, 🛍️ Market Street right next to the Park, and a present from you under every student's tree (a ❄️ Snowflake egg; every pet in it is Legendary, so it's fair). Students without a tree get theirs when they plant one. It stays wrapped until you press 🎁 Present day.</p>
+    <p style="margin:0;font-size:14px;color:var(--soft)">In winter every student can plant a tree (or a 🕎 menorah) in 🌲 Tree Lane, decorate it with code, and leave ornaments and presents under classmates' trees (25 a day). A present can be marked 🤫 wait for Present day: those open when you press 🎁 Present day, or by themselves on 24 December. ✖ takes an ornament away, or gives a present back to whoever gave it. <button class="btn" id="laneLook">👀 See the trees</button> <button class="btn" id="laneDay">🎁 Present day!</button></p>
+    <p id="laneNote" style="margin:4px 0 0;font-size:14px" aria-live="polite"></p>
+    <table class="made-list" id="laneList"></table>
+    <h3 style="margin:14px 0 4px;font-size:17px">🛠️ Bugs students made</h3>
+    <p class="tip" style="margin:0;font-size:14px;color:var(--soft)">After 3 kinds in their 🫙 Bug jar, a student can write a few lines that work, then break one. Each classmate gets one made bug a day as an extra wild bug in the Hang out, at their level. Rude words are turned away; 🗑️ takes one away.</p>
+    <table class="made-list" id="bugList"></table>
+  </div>
+
+  </section>
+
+  <section class="tab" data-tab="after" aria-label="📝 After class">
+  <h2>🧭 Plan my next lesson</h2>
+  <div class="card" id="planCard">
+    <p id="planText" style="margin:0 0 8px">No students yet.</p>
+    <div class="row" id="planDo" hidden>
+      <button class="btn" id="planStrips">✂️ Paper strips</button>
+      <button class="btn" id="planIdea">📅 Make it today's idea</button>
+      <button class="btn" id="planBug" hidden>🐛 Bug of the day from it</button>
+      <button class="btn" id="planRace" hidden>⌨️ Start a Symbol race</button>
+    </div>
+    <p class="tip" style="margin:6px 0 0;font-size:13px;color:var(--soft)">From everyone's saved work, not only who is here now. Each button does it straight away: press them at the start of the lesson.</p>
+  </div>
+
+  <h2>🎂 The Bakery</h2>
+  <div class="card row">
+    <button class="btn" id="bakeryOpen">🎂 Cake Shop teacher page</button>
+    <span class="tip" style="font-size:14px;color:var(--soft)">The 🎂 tab: kids bake cakes for customers in Python, one level per customer, and stars pay 🪙 for their pal. Its own page shows who is on which level and opens levels for everyone (it asks for the admin key once).</span>
+  </div>
+
+  <h2>🎓 End of term</h2>
+  <div class="card row">
+    <button class="btn" id="yearbookOpen">🎓 Yearbook, certificates and 📄 weekly pages</button>
+    <span class="tip" style="font-size:14px;color:var(--soft)">Opens a page to print: a 📖 yearbook (every pal, some code they wrote, 💌 kind words classmates picked for them) and a 🎓 certificate for each student, and 📄 a weekly page each (this week's missions, keys to practise, helping, space for your note).</span>
+  </div>
+  <h2>📄 Python ideas in the class</h2>
+  <div class="card">
+    <p class="tip" style="margin:0 0 6px;font-size:14px;color:var(--soft)">How many students have each idea. ✅ got it: every mission with it done, and a 💎 or a 🔁 remembered answer. 🌱 still learning. ⬜ not started. Each student's own list is at the top of their 📘 Code book.</p>
+    <div id="classIdeas">No students yet.</div>
+  </div>
+  <h2>🔁 Old ideas the class forgets</h2>
+  <div class="card">
+    <p id="forgets" style="margin:0">Nothing yet. Pip's Quiz asks one 🔁 Remember this? question a day about a mission finished a week ago or more.</p>
+  </div>
+  <h2 id="t-students">📝 Today, student by student</h2>
+  <div class="card">
+    <p class="row" style="margin:0"><button class="btn" id="todayLook">👀 Show today</button><button class="btn" id="todayCsv">⬇️ Download as a spreadsheet (CSV)</button>
+      <span class="tip" style="font-size:14px;color:var(--soft)">For you after class: who did what today. ⏱️ Min is minutes on 💻 Code · 🎨 in Draw · 🎉 in the Hang out (and 🐾 on the Ranch). Only on this page.</span></p>
+    <div class="scroll"><table id="todayTable" hidden><thead><tr><th>Name</th><th>Missions today</th><th>Stars today</th><th>🐞 Bugs squashed</th><th>🎨 Your turns + 🐞 Fix its</th><th title="Minutes on Code · in Draw · in the Hang out (and the Bakery) · 🐾 on the Ranch, when they were there">⏱️ Min 💻 · 🎨 · 🎉</th><th title="The mission they spent longest on today">🧗 Longest on</th><th>Now on</th></tr></thead><tbody id="todayRows"></tbody></table></div>
+    <p id="todayNote" style="margin:6px 0 0;font-size:14px;color:var(--soft)" hidden></p>
+  </div>
+
+  <h2>Just now</h2>
+  <div class="card"><ul class="feed" id="feed"></ul></div>
+
+  </section>
+
+</div>
+
+<div id="poster-page"><h1>Our Pixel Pals</h1><div id="posterGrid"></div></div>
+<script src="/pixel/art.js"></script>
+<script src="/pixel/rig.js"></script>
+<script src="/pixel/items.js"></script>
+<script src="/pixel/park.js"></script>
+<script src="/pixel/magic.js"></script>
+<script src="/pixel/stage.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
+}
+let key = "";
+try { key = sessionStorage.getItem("pixelKey") || ""; } catch (_) {}
+
+async function call(data) {
+  const response = await fetch("/pixel/teacher", {method: "POST", headers: {"Content-Type": "application/json"},
+                                                  body: JSON.stringify(Object.assign({key}, data))});
+  return response.json();
+}
+async function refresh() {
+  const data = await call({action: "overview"}).catch(() => null);
+  if (!data) return;
+  if (data.error) {
+    $("page").hidden = true;
+    $("gate").hidden = false;
+    if (key) $("gateNote").textContent = "That key isn't right.";
+    return;
+  }
+  try { sessionStorage.setItem("pixelKey", key); } catch (_) {}
+  $("gate").hidden = true;
+  fetch("/pixel/rush").then(r => r.json()).then(o => paintRush(o.left)).catch(() => {});
+  $("page").hidden = false;
+  $("address").textContent = data.address;
+  paintArcade(data.students);
+  paintSnowDay(data.snow);
+  const meter = data.meter;
+  $("classStars").textContent = `${meter.points} of ${meter.goal}`;
+  $("classBar").style.width = Math.min(100, meter.points / meter.goal * 100) + "%";
+  $("classGoal").textContent = `A finished mission adds 2, and a My Move adds 1. ${meter.next ? `The next party brings: ${meter.next}.` : "Every full meter is a party."} The class has ${data.stars} stars.`;
+  $("none").hidden = data.students.length > 0;
+  function learnCell(s) {
+    const bits = [];
+    if (s.memory) bits.push(`<span title="Guide lines typed from memory">🧠 ${s.memory}</span>`);
+    if (s.mastered) bits.push(`<span title="Missions mastered">💎 ${s.mastered}</span>`);
+    if (s.xmas) bits.push(`<span title="Winter missions done, of 6">❄️ ${s.xmas}</span>`);
+    if (s.bugs) bits.push(`<span title="Kinds of bug in their Bug jar (a mistake they fixed, or a wild bug they spotted)">🫙 ${s.bugs}</span>`);
+    if (s.quiz && s.quiz[1]) bits.push(`<span title="Today's quiz: right of answered">🔮 ${s.quiz[0]}/${s.quiz[1]}</span>`);
+    if (s.grasp && s.grasp[1]) bits.push(`<span title="${esc(`Questions about what code means, right the first time.${s.grasp[2].length ? " Worth going over: " + s.grasp[2].join(", ") : ""}`)}">💡 ${s.grasp[0]}/${s.grasp[1]}</span>`);
+    return bits.join(" · ");
+  }
+  $("graspClass").hidden = !data.grasp.length;
+  $("graspClass").textContent = "💡 Worth going over together: " + data.grasp.map(([name, wrong, asked]) => `${name} (${wrong} of ${asked} not sure yet)`).join(" · ");
+  classRows = data.students;
+  const needs = data.students.filter(s => s.need).sort((a, b) => (b.need.why === "misses") - (a.need.why === "misses") || b.need.min - a.need.min);
+  const online = data.students.filter(s => s.online).length;
+  const away = data.students.filter(s => s.away).sort((a, b) => b.away - a.away);
+  $("away").hidden = !away.length;
+  $("away").innerHTML = away.length ? `📴 <b>Away from Pixel Pals</b> (page closed or hidden): ` + away.map(s =>
+    `<button class="look-name" data-find="${esc(s.name)}">${esc(s.name)}</button> ${s.away} min`).join(" · ") : "";
+  document.title = needs.length ? `(${needs.length}) 🙋 Pixel Pals Class` : "Pixel Pals Class";      // seen from another tab
+  if (data.forgets && data.forgets.length) $("forgets").innerHTML = "Pip's 🔁 Remember this? questions they got wrong most. Worth a quick look back in class:<br>" +
+    data.forgets.map(f => `<b>${f.icon} ${esc(f.name)}</b> <small>(${esc(f.py)})</small>: ${f.wrong} wrong of ${f.asked}`).join(" · ");
+  $("needs").innerHTML = needs.length ? needs.map(s => `<button type="button" class="need ${esc(s.need.why)}" data-find="${esc(s.name)}">
+      <canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas><span><b>${esc(s.name)}</b><small>${esc(s.need.text)}</small></span></button>`).join("")
+    : `<span style="color:var(--soft)">${online ? `Nobody looks stuck. ${online} on Pixel Pals right now 👍` : "Nobody is on Pixel Pals right now."}</span>`;
+  // 💛 Today's check-ins: the hard feelings first, with names; only this page sees them.
+  const FEEL_ICON = {sad: "😢", angry: "😠", sleepy: "😴", calm: "😌", silly: "🤪", happy: "😀"};
+  const felt = Object.keys(FEEL_ICON).map(f => [f, data.students.filter(s => s.feel === f)]).filter(([, who]) => who.length);
+  $("bugList").innerHTML = (data.made_bugs || []).length ? data.made_bugs.slice().reverse().map(m => `<tr><td>${esc(m.by)}</td>
+    <td><code>${m.lines.map((l, i) => i === m.bad ? `<b style="color:var(--warn)">${esc(l)}</b>` : esc(l)).join("<br>")}</code><br><small>${m.emoji} fix: <code>${esc(m.fix)}</code> · caught ${m.caught} time${m.caught === 1 ? "" : "s"}</small></td>
+    <td><button class="btn" data-bugdel="${m.id}">🗑️</button></td></tr>`).join("") : `<tr><td style="color:var(--soft)">None yet.</td></tr>`;
+  $("feels").hidden = !felt.length;
+  $("feels").innerHTML = felt.length ? "💛 <b>How they feel today:</b> " + felt.map(([f, who]) => `<span class="feel-${f}">${FEEL_ICON[f]} ${who.map(s =>
+    `<button class="look-name" data-find="${esc(s.name)}">${esc(s.name)}</button>`).join(", ")}</span>`).join(" · ") : "";
+  $("same").innerHTML = (data.same || []).map(g => `<p>🧩 <b>Same problem for ${g.names.length}:</b> ${esc(g.names.join(", "))}<br><small>“${esc(g.text)}”${g.line ? `<br>The board shows this line too, with no name: <code>${esc(g.line)}</code>` : ""}</small>
+    <button class="btn" data-lesson="${esc(g.text)}" data-count="${g.names.length}" data-line="${esc(g.line || "")}" title="A big card on the projector, with no names">📺 Show on the board</button></p>`).join("");
+  setTimeout(() => document.querySelectorAll("canvas.pal").forEach(paintPal));
+  $("rows").innerHTML = data.students.map(s => `
+    <tr class="${s.misses >= 3 ? "stuck" : ""}" data-place="${esc(s.place)}"${s.online ? " data-on" : ""}${$("onlyOn").checked && !s.online ? " hidden" : ""}>
+      <td><div class="who"><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture || null))}"></canvas>${s.online ? `<span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}<button class="look-name" data-look="${esc(s.name)}" title="See their mission and code">${esc(s.name)}${s.belt ? ` <span title="Their 🪐 planet">${s.belt}</span>` : ""} <span aria-hidden="true">👀</span></button>${s.nick ? `<small title="The name classmates see">🏷️ ${esc(s.nick)} <button class="btn" data-nick-clear="${esc(s.name)}" title="Take this name away: back to their login name">✖</button></small>` : ""}</div></td>
+      <td>${esc(s.level_name)}<br><small style="color:var(--soft)">${esc(s.chapter)}</small></td>
+      <td>${s.misses >= 3 ? `<b style="color:var(--warn)">${s.misses} misses</b>` : s.runs_here}</td>
+      <td>${s.stars}</td><td>${s.turns}${s.fixes ? ` · 🐞 ${s.fixes}` : ""}</td><td>${learnCell(s)}</td><td>${s.drawings}</td>
+      <td>${s.free_show ? `<button class="btn" data-big-show="${esc(s.name)}">🎬 Big screen</button>` : ""}</td>
+      <td>${s.badges}</td><td>${s.hang ? hangCell(data.room.people[s.name], s.move) + (s.jobs ? `<br><small title="Today's jobs done">🎯 ${s.jobs} of 3</small>` : "") + (s.chests ? ` <small title="Chests coded open today">🧰 ${s.chests}</small>` : "") : ""}${data.room.open && (data.room.people || {})[s.name] ? ` <button class="btn" data-birthday="${esc(s.name)}">🎂 Birthday!</button>` : ""}${s.let_in ? ` <button class="btn" data-let-in="${esc(s.name)}" data-on="">Lock again</button>`
+        : s.hang ? "" : `<button class="btn" data-let-in="${esc(s.name)}" data-on="1">🔓 Let in</button>`}</td>
+      <td class="err">${esc(s.last_error)}</td>
+    </tr>`).join("");
+  const strip = data.strip;
+  $("strip").innerHTML = strip.chapters.map(ch => stripTile(ch.key, ch.icon, ch.short, ch.name, ch.count)).join("")
+    + stripTile("not", "🌱", "Not started", "Not started", strip.not_started)
+    + stripTile("done", "🏁", "All done", "All done", strip.all_done);
+  applyStrip();
+  if (!$("goalPick").options.length)
+    $("goalPick").innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
+  $("goalNow").textContent = data.goal ? `Now: ${data.goal.icon} ${data.goal.name}, ${data.goal.of ? `${data.goal.done} of ${data.goal.of} there.` : "nobody has played today yet."}`
+    : "No goal yet.";
+  if (!$("cpPick").options.length)
+    $("cpPick").innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
+  const cp = data.class_puzzle;          // 🧩
+  $("cpEnd").hidden = !cp;
+  $("cpPlace").hidden = !cp || cp.done;
+  $("cpNow").dataset.was ||= $("cpNow").textContent;
+  $("cpNow").textContent = !cp ? $("cpNow").dataset.was : cp.done ? `🎉 ${cp.name}: the class put every line in order!`
+    : `${cp.name}: ${cp.placed.length} of ${cp.placed.length + cp.tiles.length} lines placed · round ${cp.round} · ${cp.voted} picked so far${cp.wrong ? ` · last pick was wrong (${cp.wrong})` : ""}`;
+  const pick = $("openTo");
+  if (!pick.options.length) {
+    pick.innerHTML = data.missions.map((m, i) => `<option value="${esc(m.key)}">${i + 1}. ${esc(m.name)}</option>`).join("");
+    pick.selectedIndex = data.open;
+  }
+  const room = data.room;
+  roomIsOpen = room.open;
+  $("roomOpen").textContent = room.open ? "Close the Hang out" : "Open the Hang out";
+  $("roomTyping").checked = room.words;
+  $("graspOn").checked = data.grasp_on !== false;
+  $("boltOn").checked = data.bolt_on !== false;
+  $("checkinOn").checked = data.checkin_on !== false;
+  $("asksOn").checked = !data.asks_off;
+  paintBugDay(data.bug_day);
+  paintStuck(data.stuck);
+  const swWas = $("swPick").value;
+  $("swPick").innerHTML = (data.short_missions || []).map(m => `<option value="${esc(m.key)}">${esc(m.name)} (${m.n} finished)</option>`).join("") || `<option value="">No mission finished by 2 yet</option>`;
+  if (swWas && [...$("swPick").options].some(o => o.value === swWas)) $("swPick").value = swWas;
+  $("swReveal").hidden = !data.short_wall || data.short_wall.reveal;
+  $("swEnd").hidden = !data.short_wall;
+  $("lsClear").hidden = !data.line_show;
+  if (data.line_show) $("lsNow").textContent = `On the projector: ${data.line_show.line}  ➜  ${data.line_show.error || data.line_show.said}`;
+  else if ($("lsNow").dataset.was) $("lsNow").textContent = $("lsNow").dataset.was;
+  $("lsNow").dataset.was ||= $("lsNow").textContent;
+  $("monsterEnd").hidden = !data.monster;
+  $("monsterStart").textContent = data.monster ? "🐲 Start a new one" : "🐲 Let the Bug monster in";
+  if (data.monster) $("monsterNow").textContent = data.monster.beaten ? `🎉 Beaten! ${data.monster.helpers} ${data.monster.helpers === 1 ? "student" : "students"} hit it and got 🪙 ${data.monster.prize} and a 🎟️ golden ticket each.`
+    : `${data.monster.left} of ${data.monster.max} hits to go. ${data.monster.helpers} ${data.monster.helpers === 1 ? "student has" : "students have"} hit it so far.`;
+  $("srEnd").hidden = !data.symbol_race;
+  if (data.symbol_race) $("srNow").textContent = `${data.symbol_race.left ? `${data.symbol_race.left} s left. ` : "Finished! "}${data.symbol_race.total} symbols together, ${data.symbol_race.kids} racing.`;
+  $("symbolsBox").hidden = !(data.symbols || []).length;
+  $("symbolsList").innerHTML = (data.symbols || []).map(r => `<li><code style="font-size:18px;font-weight:800">${esc(r.sym)}</code> ${(r.ms / 1000).toFixed(1)} s${r.wrong ? ` · ${r.wrong} wrong` : ""} <small>(${r.n} typed)</small></li>`).join("");
+  paintPlan(data.plan || null);
+  $("orderBox").hidden = !(data.puzzle_week || []).length;
+  $("orderList").innerHTML = (data.puzzle_week || []).map(r => `<li>🧩 <b>${esc(r.name)}</b> × ${r.n}</li>`).join("");
+  const petLog = data.pet_log || [], gave = (pets, coins) => [...pets.map(p => esc(p.name)), ...(coins ? [`🪙 ${coins}`] : [])].join(", ") || "nothing";
+  $("petLogBox").hidden = !petLog.length;
+  $("petLog").innerHTML = petLog.map(r => `<li style="margin:3px 0${r.undone ? ";opacity:.55" : ""}">${r.kind === "sale"
+      ? `🛒 <b>${esc(r.b_name)}</b> bought <b>${esc(r.a_name)}</b>'s ${gave(r.a_gave, 0)} for 🪙 ${r.b_coins}`
+      : `🤝 <b>${esc(r.a_name)}</b> gave ${gave(r.a_gave, r.a_coins)} · <b>${esc(r.b_name)}</b> gave ${gave(r.b_gave, r.b_coins)}`}
+    <small>(${esc(r.day)})</small> ${r.undone ? "<small>↩️ undone</small>" : `<button class="btn" data-pet-undo="${r.n}" style="padding:2px 8px;font-size:13px">↩️ Undo</button>`}</li>`).join("");
+  $("helpsBox").hidden = !(data.helps || []).length;
+  $("helpsList").innerHTML = (data.helps || []).map(h => `<li>🤝 <b>${esc(h.helper)}</b> helped <b>${esc(h.helped)}</b> with ${esc(h.mission)} <small>(${esc(h.day)})</small></li>`).join("");
+  paintFreeze(!!data.freeze);
+  paintBlocks(!!data.blocks_on);
+  if (document.activeElement !== $("blocksStart")) $("blocksStart").value = data.blocks_start || "";
+  if (document.activeElement !== $("blocksMins")) $("blocksMins").value = String(data.blocks_mins || 60);
+  $("checksOn").checked = data.checks_on !== false;
+  $("arcadePlayOn").checked = data.arcade_play_on !== false;
+  $("arcadeIdeasOn").checked = !!data.arcade_ideas_on;
+  $("arcadeIdeasOn").disabled = !data.arcade_ai_ready && !data.arcade_ideas_on;
+  $("arcadeAiNote").textContent = data.arcade_ai_ready ? "Max 5 ideas and 20 🆘 hints a student a day. Only the idea's words and their code are sent, no names."
+    : "Needs a DeepSeek key: put it in ~/.config/pixel-pals/deepseek_key and restart the server.";
+  $("magicOn").checked = data.magic_on !== false;
+  $("shellsOn").checked = data.shells_on !== false;
+  $("extrasOn").checked = !!data.extras_on;
+  $("postcardsOn").checked = data.postcards_on !== false;
+  $("tabsSteps").checked = data.tabs_steps !== false;
+  const fair = data.park;
+  $("roomPark").textContent = !fair ? "" : fair.next ? `🎡 Fun Park: ${fair.open.length} of ${Object.keys(fair.rides).length} rides built${fair.gold.length ? `, ${fair.gold.length} gold` : ""}. 🧱 ${fair.have} of ${fair.need} for the ${fair.name}.` : "🎡 Fun Park: every ride is built.";
+  $("memoryOn").checked = data.memory !== false;
+  $("lessonOff").hidden = $("lessonWho").hidden = !data.lesson;
+  $("lessonOn").textContent = data.lesson ? "📚 Start again from 0" : "📚 Start lesson time";
+  const busy = data.students.filter(s => s.lesson && s.online), through = data.students.filter(s => !s.lesson && s.online);
+  $("lessonWho").innerHTML = `<b>On now (${data.lesson} to do${data.lesson_mins ? `, ${data.lesson_mins} min on Code` : ""}).</b> ` + (busy.length ? "Still working: " + busy.map(s =>
+    `${esc(s.name)} ${s.lesson.done}/${s.lesson.need}${s.lesson.mins_left ? ` · ${s.lesson.mins_left} min left` : ""} <button class="btn" data-let-go="${esc(s.name)}" title="Opens everything for this student now">🔓 Let go</button>`).join(" ") : "Nobody here is still working.")
+    + (through.length ? `<br>✅ Done: ${through.map(s => esc(s.name)).join(", ")}` : "");
+  paintRanchCard(data);
+  paintLessonEach(data);
+  paintSpeedEach(data);
+  paintKidMissions(data.class_missions || []);
+  paintClassIdeas(data.ideas || []);
+  if (!$("ideaPick").options.length && data.chapter_list)
+    $("ideaPick").innerHTML = data.chapter_list.map(c => `<option value="${esc(c.key)}">${esc(c.icon)} ${esc(c.name)}</option>`).join("");
+  const idea = data.today_idea;
+  $("ideaNow").textContent = idea ? `Now: ${idea.icon} ${idea.name} (${idea.py})${idea.big ? ", big on the projector" : ""}.`
+    : "";
+  $("themeNow").textContent = data.museum_theme ? `Now: 🌟 “${data.museum_theme}”. Students mark one Museum painting for it; those go up first.` : "No theme now.";
+  const t = data.team_goal;
+  $("teamNow").textContent = !t ? ""
+    : t.done ? `🏆 Reached: ${t.need} ${t.words}! (${t.cups} class cup${t.cups === 1 ? "" : "s"} so far)` : `Now: ${t.icon} ${t.have} of ${t.need} ${t.words}.`;
+  $("powerSpeed").value = data.power;
+  const powered = data.power === "off" ? [] : data.students.filter(s => s.online || s.power.in);
+  $("powerWho").hidden = !powered.length;
+  $("powerWho").innerHTML = powered.map(s => `${s.power.sleepy ? "😴" : "🔋"} <b>${esc(s.name)}</b> ${s.power.bars}/5 · coded ${s.power.coded} today <button class="btn" data-power-fill="${esc(s.name)}">🔋 Fill</button>`).join("<br>");
+  const placed = Object.entries(data.placed);
+  $("roomPlaced").innerHTML = placed.length ? "<b>Drawings left in the world:</b> " + placed.map(([name, count]) => {
+    const safe = name.replace(/[&<>"']/g, ch => "&#" + ch.charCodeAt(0) + ";");
+    return `<button class="btn" data-placed="${safe}">Remove ${safe}'s (${count})</button>`;
+  }).join("") + `<button class="btn" data-placed-all="1">Remove all</button>` : "";
+  const names = {home: "🏠 Home", pets: "🐾 Pets", shop: "🛍️ Shop", art: "🖼️ Art", make: "✏️ Make", party: "🎉 Party"};
+  const opening = data.tabs_steps === false ? [] : data.students.filter(s => s.online && s.shut && Object.keys(s.shut).length);
+  $("tabsWho").hidden = !opening.length;
+  $("tabsWho").textContent = opening.length ? "🔓 Still opening the Hang out: " + opening.map(s => {
+    const [pane, left] = Object.entries(s.shut).sort((a, b) => a[1] - b[1])[0];
+    return `${s.name} (${names[pane]} in ${left})`;
+  }).join(", ") : "";
+  $("propPool").innerHTML = data.prop_pool ? `<b>Prop Hunt look-alikes made from students' disguises:</b> ${data.prop_pool}
+    <button class="btn" id="propPoolClear">Clear them</button>` : "";
+  $("roomHere").textContent = room.open ? (room.here.length ? `Here now: ${room.here.join(", ")}` : "Open, and nobody is here yet. It opens for a student after 3 missions.") : "Closed. Students who open it see a closed sign until you open it again.";
+  const allJobs = data.students.filter(s => s.jobs >= 3).length;
+  $("roomJobs").textContent = `🎯 Today's jobs: ${room.jobs.join(" · ")}. ${allJobs ? `${allJobs} student${allJobs > 1 ? "s have" : " has"} done all 3.` : "Nobody has done all 3 yet."}`;
+  $("roomChests").textContent = "🧰 Today's chests: " + (room.chests || []).map(([place, job, n]) => `${place}: ${job} (${n} opened)`).join(" · ");
+  const game = room.game;
+  $("roomGame").hidden = $("endGame").hidden = !game;
+  if (game) $("roomGame").textContent = `🎮 ${GAME_WORD[game.kind]} is on: ${game.count} playing, ${game.phase === "lobby" ? `starting in about ${game.left}s` : `about ${game.left}s left`}.`;
+  const houses = room.open_houses || [];
+  $("roomOpenHouse").hidden = !houses.length;
+  $("roomOpenHouse").textContent = houses.map(h => `🏠 Open house at ${h.name}'s · ${h.count} friend${h.count === 1 ? "" : "s"} here · ${h.left}s left`).join("   ");
+  $("roomSaid").textContent = room.words && room.said.length ? `Just said: ${room.said.slice(-5).join(" / ")}` : "";
+  $("feed").innerHTML = data.feed.slice().reverse().map(f => `<li>${esc(f.text)}</li>`).join("") || `<li style="color:var(--soft)">Nothing yet.</li>`;
+  drawMural(data.mural);
+  const mus = data.museum || {open: false, count: 0};
+  $("museumState").textContent = mus.open ? `${mus.count} painting${mus.count === 1 ? "" : "s"} in the Museum.`
+    : "🔒 The Museum opens at the class's next party after the 🐾 Pet Park. Students can paint now and hang their paintings at home.";
+}
+// 🏛️ The Museum: every painting in it, with who painted it, and a way to take one down.
+async function showMuseum() {
+  const out = await call({action: "museum_list"}).catch(() => null);
+  if (!out || out.error) { $("museumNote").hidden = false; $("museumNote").textContent = "Couldn't reach the server."; return; }
+  const kit = out.paint;
+  $("museumList").innerHTML = out.works.length ? out.works.map(w => `<figure><canvas data-art="${esc(w.art)}" width="${kit.w}" height="${kit.h}"></canvas>
+    <figcaption><b>“${esc(w.title)}”</b> by ${esc(w.by)} · 🪙 ${w.price} · ${w.sold} sold</figcaption>
+    <button class="btn" data-takedown="${esc(w.key)}" data-title="${esc(w.title)}" data-by="${esc(w.by)}">🗑 Take it down</button></figure>`).join("")
+    : `<p style="color:var(--soft)">No paintings in the Museum yet.</p>`;
+  $("museumList").querySelectorAll("canvas[data-art]").forEach(cv => {
+    const g = cv.getContext("2d"), art = cv.dataset.art;
+    const [w, h] = (kit.sizes || []).find(([sw, sh]) => sw * sh === art.length) || [kit.w, kit.h];
+    cv.width = w; cv.height = h;
+    for (let i = 0; i < art.length; i++) {
+      const at = kit.inks.indexOf(art[i]);
+      g.fillStyle = at >= 0 ? kit.colours[at] : kit.paper;
+      g.fillRect(i % w, Math.floor(i / w), 1, 1);
+    }
+  });
+}
+$("museumLook").addEventListener("click", showMuseum);
+// 🕹️ The Arcade: who has it, opening it early for someone, and every posted game.
+function paintArcade(students) {
+  const names = students.map(s => s.name).sort((a, b) => a.localeCompare(b));
+  const sel = $("arcadeWho");
+  if (sel.dataset.names !== names.join("\n")) {
+    const was = sel.value;
+    sel.innerHTML = names.map(n => `<option>${esc(n)}</option>`).join("");
+    if (names.includes(was)) sel.value = was;
+    sel.dataset.names = names.join("\n");
+  }
+  const open = students.filter(s => s.arcade && s.arcade.open);
+  $("arcadeOpen").innerHTML = open.length ? "Has it: " + open.map(s => `<b>${esc(s.name)}</b>${s.arcade.games ? ` (${s.arcade.games} game${s.arcade.games === 1 ? "" : "s"}${s.arcade.posted ? `, ${s.arcade.posted} posted` : ""})` : ""}${s.arcade.let_in ? ` <button class="btn" data-arcade-lock="${esc(s.name)}">Lock again</button>` : ""}`).join(", ")
+    : "Nobody has it yet.";
+}
+async function showArcade() {
+  const out = await call({action: "arcade_list"}).catch(() => null);
+  if (!out || out.error) { $("arcadeNote").hidden = false; $("arcadeNote").textContent = "Couldn't reach the server."; return; }
+  $("arcadeList").innerHTML = out.games.length ? out.games.map(g => g.draft ? `<article style="opacity:.85"><div>
+      <b>${esc(g.title)}</b> by ${esc(g.by)} · 🛠️ still making it, not posted</div>
+      <details><summary>👀 Its code</summary><pre>${esc(g.code)}</pre></details></article>` : `<article><div>
+      ${g.snap ? `<img src="${esc(g.snap)}" alt="" style="width:96px;border-radius:6px">` : ""}<b>${esc(g.title)}</b> by ${esc(g.by)} · ▶ ${g.plays} play${g.plays === 1 ? "" : "s"} by ${g.players} classmate${g.players === 1 ? "" : "s"}${g.likes ? ` · ❤️ ${g.likes}` : ""}${g.top[0] ? ` · 🏆 ${esc(g.top[0].name)} ${g.top[0].score}` : ""}
+      <span style="flex:1"></span>
+      <button class="btn" data-arcade-big="${esc(g.gid)}">🎬 Big screen</button>
+      <button class="btn" data-arcade-down="${esc(g.gid)}" data-title="${esc(g.title)}" data-by="${esc(g.by)}">🗑 Take it down</button></div>
+      ${g.scores.length ? `<details><summary>🏆 Its high scores</summary><ol>${g.scores.map(r => `<li>${esc(r.name)}: ${r.score}
+        <button class="btn" data-arcade-score="${esc(g.gid)}" data-pid="${esc(r.pid)}" data-name="${esc(r.name)}" title="Remove this score">✕</button></li>`).join("")}</ol></details>` : ""}
+      <details><summary>👀 Its code</summary><pre>${esc(g.code)}</pre></details></article>`).join("")
+    : `<p style="color:var(--soft)">No games posted yet.</p>`;
+}
+$("arcadeLook").addEventListener("click", showArcade);
+$("arcadeLetIn").addEventListener("click", async () => {
+  const name = $("arcadeWho").value;
+  if (!name) return;
+  const out = await call({action: "arcade_let_in", name, on: true}).catch(() => null);
+  $("arcadeNote").hidden = false;
+  $("arcadeNote").textContent = !out ? "Couldn't reach the server." : out.error || `🔓 ${name} has the 🕹️ Arcade now. It shows as a tab at the top of their page.`;
+  refresh();
+});
+document.addEventListener("click", async e => {
+  const lock = e.target.closest("[data-arcade-lock]");
+  if (lock) {
+    lock.disabled = true;
+    await call({action: "arcade_let_in", name: lock.dataset.arcadeLock, on: false}).catch(() => null);
+    refresh();
+    return;
+  }
+  const score = e.target.closest("[data-arcade-score]");
+  if (score) {
+    score.disabled = true;
+    const out = await call({action: "arcade_score_remove", gid: score.dataset.arcadeScore, pid: score.dataset.pid}).catch(() => null);
+    $("arcadeNote").hidden = false;
+    $("arcadeNote").textContent = !out ? "Couldn't reach the server." : out.error || `Removed ${score.dataset.name}'s score. They can play again for a new one.`;
+    showArcade();
+    return;
+  }
+  const big = e.target.closest("[data-arcade-big]");
+  if (big) {
+    const out = await call({action: "arcade_big", gid: big.dataset.arcadeBig}).catch(() => null);
+    $("arcadeNote").hidden = false;
+    $("arcadeNote").textContent = !out ? "Couldn't reach the server." : out.error || "🎬 It's on the projector (/pixel/show). Click the game there to play it.";
+    return;
+  }
+  const down = e.target.closest("[data-arcade-down]");
+  if (!down || !confirm(`Take down “${down.dataset.title}” by ${down.dataset.by}? It stays in their 🛠️ My games.`)) return;
+  down.disabled = true;
+  const out = await call({action: "arcade_remove", gid: down.dataset.arcadeDown}).catch(() => null);
+  $("arcadeNote").hidden = false;
+  $("arcadeNote").textContent = !out ? "Couldn't reach the server." : out.error || "Taken down.";
+  showArcade();
+});
+// 📣 A note for everyone on Pixel Pals right now: it shows on their screens within 15 s.
+async function sendAll(text) {
+  const out = await call({action: "note_all", text}).catch(() => null);
+  $("allNote").textContent = !out ? "Couldn't reach the server." : out.error || (out.sent
+    ? `📣 Sent to ${out.sent} student${out.sent === 1 ? "" : "s"} on now. It shows within 15 seconds.` : "Nobody is on Pixel Pals right now.");
+}
+document.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", () => sendAll(b.dataset.all)));
+$("allSend").addEventListener("click", () => { if ($("allText").value.trim()) { sendAll($("allText").value); $("allText").value = ""; } });
+$("allText").addEventListener("keydown", e => { if (e.key === "Enter") $("allSend").click(); });
+$("goalSet").addEventListener("click", () => call({action: "goal", level: $("goalPick").value}).then(refresh).catch(() => null));
+$("goalClear").addEventListener("click", () => call({action: "goal", level: ""}).then(refresh).catch(() => null));
+$("yearbookOpen").addEventListener("click", () => window.open("/pixel/yearbook"));
+$("bakeryOpen").addEventListener("click", () => window.open("/cake/teacher"));
+$("stripsOpen").addEventListener("click", () => window.open("/pixel/strips#ch=" + encodeURIComponent($("ideaPick").value)));   // ✂️ the key comes from this tab, never the address     // the new tab gets this tab's key; it's never in the address
+$("ideaSet").addEventListener("click", () => call({action: "today_idea", ch: $("ideaPick").value}).then(refresh).catch(() => null));
+$("ideaClear").addEventListener("click", () => call({action: "today_idea", ch: ""}).then(refresh).catch(() => null));
+$("themeSet").addEventListener("click", () => call({action: "museum_theme", text: $("themeText").value}).then(refresh).catch(() => null));
+$("themeClear").addEventListener("click", () => call({action: "museum_theme", text: ""}).then(() => { $("themeText").value = ""; refresh(); }).catch(() => null));
+$("teamSet").addEventListener("click", () => call({action: "team_goal", what: $("teamWhat").value, need: +$("teamNeed").value}).then(refresh).catch(() => null));
+$("teamClear").addEventListener("click", () => call({action: "team_goal", what: ""}).then(refresh).catch(() => null));
+// 📝 Today, student by student: a table here, or a CSV to keep.
+const todayHard = h => !h ? "" : `${esc(h.name)}: ${h.min} min` + (h.misses ? `, ${h.misses} ${h.misses === 1 ? "try" : "tries"} went wrong` : "");
+async function getToday() {
+  const out = await call({action: "today"}).catch(() => null);
+  if (!out || out.error) { $("todayNote").hidden = false; $("todayNote").textContent = "Couldn't reach the server."; return null; }
+  return out;
+}
+$("todayLook").addEventListener("click", async () => {
+  const out = await getToday();
+  if (!out) return;
+  $("todayTable").hidden = !out.students.length;
+  $("todayNote").hidden = !!out.students.length && out.coding === null;
+  $("todayNote").textContent = out.students.length ? `⏱️ ${out.coding}% of the class's time today was on 💻 Code. Minutes are counted while Pixel Pals is the tab on top.` : "Nobody has played today yet.";
+  $("todayRows").innerHTML = out.students.map(s => `<tr><td>${esc(s.name)}</td><td>${s.missions}</td><td>${s.stars}</td><td>${s.squashed}</td><td>${s.turns}</td>
+    <td>${s.mins.stage} · ${s.mins.draw} · ${s.mins.hang + s.mins.bake}${s.mins.ranch ? ` · 🐾 ${s.mins.ranch}` : ""}</td><td>${todayHard(s.hard)}</td>
+    <td>${esc(s.now)}${s.coded ? "" : ' <small style="color:var(--warn)">(no code yet)</small>'}</td></tr>`).join("");
+});
+$("todayCsv").addEventListener("click", async () => {
+  const out = await getToday();
+  if (!out) return;
+  const cell = v => {
+    let t = String(v);
+    if (/^[=+\-@]/.test(t)) t = "'" + t;          // a name like =1+2 stays a name in a spreadsheet
+    return /[",\n']/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const lines = [["Name", "Missions today", "Stars today", "Bugs squashed", "Your turns + Fix its", "Now on", "Has run code",
+                  "Minutes coding", "Minutes drawing", "Minutes in the Hang out", "Minutes baking", "Minutes on the ranch", "Longest on", "Minutes on it", "Tries that went wrong on it"]]
+    .concat(out.students.map(s => [s.name, s.missions, s.stars, s.squashed, s.turns, s.now, s.coded ? "yes" : "no",
+                                   s.mins.stage, s.mins.draw, s.mins.hang, s.mins.bake, s.mins.ranch || 0, s.hard ? s.hard.name : "", s.hard ? s.hard.min : "", s.hard ? s.hard.misses : ""]));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.map(r => r.map(cell).join(",")).join("\n")], {type: "text/csv"}));
+  a.download = `pixel-pals-${out.day}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+// 👀 One student's open mission and the code from their last Show time, to read before walking over.
+function ago(sec) {
+  if (sec == null) return "";
+  return sec < 60 ? "just now" : sec < 3600 ? `${Math.floor(sec / 60)} min ago` : "a while ago";
+}
+async function showLook(name) {
+  const out = await call({action: "look", name}).catch(() => null);
+  if (!out || out.error) return;
+  const L = out.look;
+  $("lookName").innerHTML = `<canvas class="pal" data-picture="${esc(JSON.stringify(L.picture || null))}"></canvas>${esc(L.name)}${L.online ? ` <span class="on-dot" title="On Pixel Pals right now">●</span>` : ""}`;
+  paintPal($("lookName").querySelector("canvas"));
+  $("lookBody").innerHTML = `
+    <p class="sub">${esc(L.icon)} ${esc(L.chapter)} · Mission ${L.number} of ${L.of}: <b>${esc(L.mission)}</b>${L.online ? ` · ${esc(L.view || "on now")}` : " · not on now"}</p>
+    <p class="job">${esc(L.job)}</p>
+    <div class="label">${L.code ? `Their code at their last Show time here (${L.runs} ${L.runs === 1 ? "try" : "tries"}${L.misses ? `, <span class="bad">${L.misses} wrong in a row</span>` : ""}):` : "No Show time on this mission yet."}</div>
+    ${L.code ? `<pre>${esc(L.code)}</pre>` : ""}
+    ${L.last_error ? `<div class="label">Last problem Pip showed them (${esc(ago(L.ago))}${L.last_on ? `, on ${esc(L.last_on)}` : ""}):</div><p class="bad" style="margin:2px 0 8px">${esc(L.last_error)}</p>` : ""}
+    <div class="label">First hint:</div><p style="margin:2px 0 0">${esc(L.hint)}</p>
+    <details><summary>The answer, for you</summary><pre>${esc(L.answer)}</pre></details>
+    <p class="row" style="margin:10px 0 0"><button class="btn" data-look-again="${esc(L.name)}">↻ Look again</button>
+      <a class="btn" style="text-decoration:none;color:inherit" target="_blank" href="/pixel/book#key=${encodeURIComponent(key)}&name=${encodeURIComponent(L.name)}" title="Every mission they've finished, with the code they wrote and the day. Prints neatly.">📘 Code book</a>
+      <button class="btn" data-note="hint" data-who="${esc(L.name)}">💡 Send them the first hint</button>
+      <button class="btn" data-note="coming" data-who="${esc(L.name)}">🙋 Tell them I'm coming</button>
+      <button class="btn" data-note="praise" data-who="${esc(L.name)}">🌟 Well done!</button></p>
+    <p id="noteSent" style="margin:6px 0 0;font-size:14px;color:var(--mint)" aria-live="polite"></p>`;
+  if (!$("look").open) $("look").showModal();
+}
+$("lookClose").addEventListener("click", () => $("look").close());
+$("look").addEventListener("click", e => {
+  if (e.target === $("look")) $("look").close();          // a click on the dimmed page outside
+  const b = e.target.closest("[data-look-again]");
+  if (b) showLook(b.dataset.lookAgain);
+  const n = e.target.closest("[data-note]");
+  if (n) call({action: "note", name: n.dataset.who, kind: n.dataset.note}).catch(() => null).then(out => {
+    $("noteSent").textContent = !out ? "Couldn't reach the server." : out.error ||
+      (out.online ? "📣 Sent. It shows on their screen within 15 seconds." : "📣 Sent. They're not on right now, so it shows when they come back (for 10 minutes).");
+  });
+});
+$("same").addEventListener("click", async e => {
+  const b = e.target.closest("[data-lesson]");
+  if (!b) return;
+  b.disabled = true;
+  const out = await call({action: "lesson", text: b.dataset.lesson, count: +b.dataset.count, line: b.dataset.line}).catch(() => null);
+  b.textContent = !out ? "Couldn't reach the server" : out.error || "📺 On the board now";
+});
+$("away").addEventListener("click", e => {
+  const b = e.target.closest("[data-find]");
+  if (b) showLook(b.dataset.find);
+});
+$("needs").addEventListener("click", e => {
+  const b = e.target.closest("[data-find]");
+  if (b) showLook(b.dataset.find);
+});
+$("onlyOn").addEventListener("change", () => document.querySelectorAll("#rows tr").forEach(tr => tr.hidden = $("onlyOn").checked && !tr.hasAttribute("data-on")));
+$("rows").addEventListener("click", e => {
+  const b = e.target.closest("[data-look]");
+  if (b) showLook(b.dataset.look);
+});
+// ✏️ Names students typed for the things they made, newest first, to rename or hide.
+async function showMade() {
+  const out = await call({action: "made_list"}).catch(() => null);
+  if (!out || out.error) { $("madeNote").hidden = false; $("madeNote").textContent = "Couldn't reach the server."; return; }
+  $("madeList").innerHTML = out.things.length ? out.things.map(t => `<tr><td>${esc(t.icon)} <b>${esc(t.name)}</b></td><td>${esc(t.student)}${t.by && t.by !== t.student ? ` (made by ${esc(t.by)})` : ""}</td>
+    <td><input aria-label="New name for ${esc(t.name)}" maxlength="20" value="${esc(t.name)}"> <button class="btn" data-rename="${esc(t.key)}" data-pid="${esc(t.id)}">✏️ Rename</button>
+    <button class="btn" data-hide="${esc(t.key)}" data-pid="${esc(t.id)}">🙈 Hide</button></td></tr>`).join("")
+    : `<tr><td style="color:var(--soft)">No typed names yet.</td></tr>`;
+  $("cardList").innerHTML = (out.cards || []).length ? out.cards.map(c => `<tr><td>${esc(c.student)}${c.hid ? `<br><small style="color:var(--soft)">🙈 hides their name in the Hang out</small>` : ""}</td><td>${c.card.map(([k, v]) => `<b>${esc(k)}</b> ${esc(v)}`).join(" · ")}</td>
+    <td><button class="btn" data-cardboard="${esc(c.id)}">📺 Whose card?</button> <button class="btn" data-cardreveal="${esc(c.id)}">🙋 Reveal</button>
+    <button class="btn" data-cardclear="${esc(c.id)}">🗑️ Clear</button></td></tr>`).join("")
+    : `<tr><td style="color:var(--soft)">No cards yet.</td></tr>`;
+}
+$("bugList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-bugdel]");
+  if (b) { await call({action: "bugmade_del", bug: Number(b.dataset.bugdel)}).catch(() => null); refresh(); }
+});
+$("cardList").addEventListener("click", async e => {
+  const show = e.target.closest("[data-cardboard], [data-cardreveal]");
+  if (show) {          // 📺 on the projector: the card with no name, then 🙋 whose it is
+    const out = await call({action: show.dataset.cardboard ? "card_board" : "card_reveal", id: show.dataset.cardboard || show.dataset.cardreveal}).catch(() => null);
+    $("madeNote").hidden = false;
+    $("madeNote").textContent = !out ? "Couldn't reach the server." : out.error || (show.dataset.cardboard ? "📺 On the board: the class guesses whose card it is." : "🙋 The name is on the board.");
+    return;
+  }
+  const b = e.target.closest("[data-cardclear]");
+  if (!b) return;
+  b.disabled = true;
+  const out = await call({action: "card_clear", id: b.dataset.cardclear}).catch(() => null);
+  $("madeNote").hidden = false;
+  $("madeNote").textContent = !out ? "Couldn't reach the server." : out.error || "Card cleared.";
+  showMade();
+});
+$("madeLook").addEventListener("click", showMade);
+$("madeList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-rename], [data-hide]");
+  if (!b) return;
+  b.disabled = true;
+  const name = b.dataset.hide ? "" : b.closest("td").querySelector("input").value;
+  const out = await call({action: "made_rename", id: b.dataset.pid, thing: b.dataset.hide || b.dataset.rename, name}).catch(() => null);
+  $("madeNote").hidden = false;
+  $("madeNote").textContent = !out ? "Couldn't reach the server." : out.error || `Now called “${out.name}”.`;
+  showMade();
+});
+$("museumList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-takedown]");
+  if (!b || !confirm(`Take down “${b.dataset.title}” by ${b.dataset.by}? It goes from the Museum, and every copy goes from everyone's homes.`)) return;
+  b.disabled = true;
+  const out = await call({action: "museum_remove", painting: b.dataset.takedown}).catch(() => null);
+  $("museumNote").hidden = false;
+  $("museumNote").textContent = !out ? "Couldn't reach the server." : out.error || (out.removed ? "Taken down." : "It was already gone.");
+  showMuseum();
+  refresh();
+});
+const GAME_WORD = {hide: "Hide & seek", tag: "Tag", race: "Red light, green light", dance: "Copy the dance", code: "💻 Code race", draw: "🎨 Draw & guess", apples: "🍎 Apple grab", ball: "⚽ Pal ball", fashion: "👗 Fashion show", petrace: "🐾 Pet race"};
+const PLACE_WORD = {park: "🌳 Park", field: "⚽ Play field", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", market: "🛒 Market", street: "🛍️ Market Street", artpark: "🎨 Art Park", studio: "📸 Photo studio", photowall: "🖼️ Photo wall", court: "⚖️ Court room", pizza: "🍕 Pizza place", school: "🏫 School", doctor: "🩺 Pal doctor", workshop: "🎅 Santa's workshop", museum: "🏛️ Museum", village: "❄️ Snow Village", cavern: "💎 Crystal cave"};
+// Where a student is in the Hang out right now, and what they're doing. Not there now: just whether they can go.
+function hangCell(here, move) {
+  const can = move ? "Yes, with My Move" : "Yes";
+  if (!here) return can;
+  return `<b>${esc(PLACE_WORD[here.where] || here.where)}</b>${here.doing ? `<br><small>${esc(here.doing)}</small>` : ""}`;
+}
+// 📊 Where the class is: one tile per chapter, and a tile for each end of the line.
+let stripPick = null;
+function stripTile(place, icon, short, full, count) {
+  return `<button type="button" class="tile${count ? "" : " zero"}" data-place="${esc(place)}" data-label="${esc(full)}" title="${esc(full)}: ${count} student${count === 1 ? "" : "s"}"${count ? "" : " disabled"}><span class="ic" aria-hidden="true">${icon}</span><span class="nm">${esc(short)}</span><b>${count}</b></button>`;
+}
+function applyStrip() {
+  const tiles = [...document.querySelectorAll("#strip .tile")];
+  if (stripPick && !tiles.some(t => t.dataset.place === stripPick && !t.disabled)) stripPick = null;
+  tiles.forEach(t => {
+    const on = t.dataset.place === stripPick;
+    t.classList.toggle("picked", on);
+    t.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  document.querySelectorAll("#rows tr").forEach(tr => tr.classList.toggle("dim", !!stripPick && tr.dataset.place !== stripPick));
+  const picked = tiles.find(t => t.dataset.place === stripPick);
+  $("stripHint").textContent = picked ? `Showing ${picked.dataset.label}. Tap the tile again to show everyone.`
+    : "Tap a tile to highlight those students. Tap it again to show everyone.";
+}
+const LETTERS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+function paintPal(cv) {
+  const pic = JSON.parse(cv.dataset.picture);
+  cv.hidden = !pic;
+  if (!pic) return;
+  cv.width = cv.height = pic.size;
+  const g = cv.getContext("2d");
+  Array.from(pic.frame).forEach((ch, i) => {
+    if (ch === ".") return;
+    g.fillStyle = pic.palette[LETTERS.indexOf(ch)];
+    g.fillRect(i % pic.size, Math.floor(i / pic.size), 1, 1);
+  });
+}
+// 🖼️ The class mural: the picture, clear, remove one student, and a PNG to keep.
+let muralPicked = "";
+function muralRemoveWord() {
+  const opt = $("muralWho").selectedOptions[0], name = opt && opt.value ? opt.textContent.replace(/ \(\d+\)$/, "") : "";
+  $("muralRemove").textContent = name ? `↶ Remove ${name}'s squares` : "↶ Remove their squares";
+  $("muralRemove").disabled = !name;
+}
+function drawMural(m) {
+  if (!m) return;
+  const cv = $("muralPic"), scale = 10;
+  cv.width = m.w * scale; cv.height = m.h * scale;
+  const g = cv.getContext("2d");
+  for (let i = 0; i < m.w * m.h; i++) {
+    const x = i % m.w, y = Math.floor(i / m.w), ink = m.grid[i];
+    if (ink && ink !== ".") g.fillStyle = m.colours[parseInt(ink, 16)] || "#fffdf6";
+    else g.fillStyle = (x + y) % 2 ? "#f4f0e4" : "#fffdf6";
+    g.fillRect(x * scale, y * scale, scale, scale);
+  }
+  $("muralIdea").textContent = `🖼️ Today's idea: ${m.idea}`;
+  $("muralTotal").textContent = `${m.total} square${m.total === 1 ? "" : "s"} painted so far.`;
+  if (!m.painters.some(p => p.id === muralPicked)) muralPicked = m.painters.length ? m.painters[0].id : "";
+  $("muralWho").innerHTML = m.painters.length
+    ? m.painters.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${p.count})</option>`).join("")
+    : `<option value="">Nobody has painted yet</option>`;
+  $("muralWho").value = muralPicked;
+  $("muralWho").disabled = !m.painters.length;
+  muralRemoveWord();
+}
+$("muralWho").addEventListener("change", () => { muralPicked = $("muralWho").value; muralRemoveWord(); });
+$("muralClear").addEventListener("click", async () => {
+  if (!confirm("Clear the whole class mural? Everyone's squares go.")) return;
+  $("muralClear").disabled = true;
+  const out = await call({action: "mural_clear"}).catch(() => null);
+  $("muralClear").disabled = false;
+  $("muralNote").hidden = false;
+  $("muralNote").textContent = !out ? "Couldn't reach the server." : out.error || "The mural is clear. A fresh start!";
+  refresh();
+});
+$("muralRemove").addEventListener("click", async () => {
+  const opt = $("muralWho").selectedOptions[0], pid = $("muralWho").value;
+  if (!pid) return;
+  const name = opt ? opt.textContent.replace(/ \(\d+\)$/, "") : "this student";
+  if (!confirm(`Remove all of ${name}'s squares? Their squares go; everyone else's stay.`)) return;
+  $("muralRemove").disabled = true;
+  const out = await call({action: "mural_remove", id: pid}).catch(() => null);
+  $("muralRemove").disabled = false;
+  $("muralNote").hidden = false;
+  $("muralNote").textContent = !out ? "Couldn't reach the server." : out.error || `Removed ${out.removed} square${out.removed === 1 ? "" : "s"}.`;
+  refresh();
+});
+$("muralDownload").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.download = "pixel-class-mural.png";
+  a.href = $("muralPic").toDataURL("image/png");
+  a.click();
+});
+$("gate").addEventListener("submit", e => { e.preventDefault(); key = $("key").value.trim(); refresh(); });
+$("openGo").addEventListener("click", async () => { await call({action: "open", level: $("openTo").value}); refresh(); });
+$("party").addEventListener("click", () => call({action: "party"}));
+$("eggs").addEventListener("click", async () => {
+  const b = $("eggs"), out = await call({action: "eggs"}).catch(() => null);
+  if (out && out.ok) { b.textContent = `🥚 Sent a ${out.egg} egg!`; setTimeout(() => { b.textContent = "🥚 An egg for everyone"; }, 2500); }
+});
+$("shower").addEventListener("click", async () => {
+  const out = await call({action: "shower"}).catch(() => null);
+  if (out && !out.error && out.message) {
+    const note = $("roomBirthday");
+    note.hidden = false;
+    note.textContent = "🌠 " + out.message;
+  }
+});
+// ⚡ Double coins: press again while it's on to stop it. The page asks the server how long is left,
+// so a reload (or a second teacher tab) shows it right.
+let rushOn = false;
+function paintRush(left) {
+  rushOn = left > 0;
+  $("rush").textContent = rushOn ? `⚡ Double coins: ${Math.ceil(left / 60)} min left (press to stop)` : "⚡ Double coins (5 min)";
+}
+$("rush").addEventListener("click", async () => {
+  const out = await call({action: "rush", on: !rushOn}).catch(() => null);
+  if (out && out.ok) paintRush(out.left);
+});
+// 🗂️ The page in 5 tabs. The one open is kept for a reload.
+function showTab(name) {
+  if (!document.querySelector(`section.tab[data-tab="${name}"]`)) name = "now";
+  document.querySelectorAll("section.tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
+  document.querySelectorAll(".tab-btn").forEach(b => { b.classList.toggle("on", b.dataset.tab === name); b.setAttribute("aria-pressed", b.dataset.tab === name); });
+  try { sessionStorage.setItem("pixelTab", name); } catch (_) {}
+}
+document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => { showTab(b.dataset.tab); scrollTo(0, 0); }));
+let tabNow = "now";
+try { tabNow = sessionStorage.getItem("pixelTab") || "now"; } catch (_) {}
+showTab(tabNow);
+$("timerTop").addEventListener("click", () => scrollTo(0, 0));
+// ❔ The long explanations only show when Help is on (kept for a reload).
+function paintHelp(on) {
+  document.body.classList.toggle("helpon", on);
+  $("helpBtn").classList.toggle("on", on);
+  $("helpBtn").setAttribute("aria-pressed", on);
+  try { localStorage.setItem("pixelTeacherHelp", on ? "1" : ""); } catch (_) {}
+}
+$("helpBtn").addEventListener("click", () => paintHelp(!document.body.classList.contains("helpon")));
+try { paintHelp(localStorage.getItem("pixelTeacherHelp") === "1"); } catch (_) {}
+document.querySelectorAll(".switch").forEach(l => { const t = l.querySelector("small"); if (t) l.title = t.textContent; });
+// 🙋 How many need you, on the Right now tab, so it shows from any tab.
+function paintNeedsBadge() {
+  const n = $("needs").querySelectorAll(".need").length, btn = document.querySelector('.tab-btn[data-tab="now"]');
+  btn.innerHTML = `🙋 Now${n ? ` <b title="${n} need you">${n}</b>` : ""}`;
+}
+new MutationObserver(paintNeedsBadge).observe($("needs"), {childList: true});
+// ❄️ Freeze every student's screen, and 🕐 the hour in blocks on every screen.
+function paintFreeze(on) {
+  $("freezeBtn").classList.toggle("on", on);
+  $("freezeBtn").setAttribute("aria-pressed", on);
+  $("freezeBtn").textContent = on ? "❄️ Frozen: press to unfreeze" : "❄️ Freeze screens";
+}
+function paintBlocks(on) {
+  $("blocksBtn").classList.toggle("on", on);
+  $("blocksBtn").setAttribute("aria-pressed", on);
+  $("blocksBtn").textContent = on ? "🕐 Hour blocks: on" : "🕐 Hour blocks";
+}
+$("freezeBtn").addEventListener("click", async () => {
+  const out = await call({action: "freeze", on: !$("freezeBtn").classList.contains("on")}).catch(() => null);
+  if (out && out.ok) paintFreeze(out.on);
+});
+$("blocksBtn").addEventListener("click", async () => {
+  const on = !$("blocksBtn").classList.contains("on");
+  const out = await call({action: "blocks", on}).catch(() => null);
+  if (out && out.ok) paintBlocks(on);
+});
+// 🕐 When class starts and how long it lasts: the blocks split that time in 6
+async function sendBlocksTime() {
+  await call({action: "blocks_time", start: $("blocksStart").value, mins: Number($("blocksMins").value)}).catch(() => null);
+}
+$("blocksStart").addEventListener("change", sendBlocksTime);
+$("blocksMins").addEventListener("change", sendBlocksTime);
+// ⏱️ Class timer: the page asks the server what's left, so a reload shows it right.
+function paintTimer(t) {
+  $("timerOn").hidden = !!(t && t.left);
+  $("timerOff").hidden = !(t && t.left);
+  $("timerLeft").hidden = !t;
+  $("timerTop").hidden = !t;
+  if (t) $("timerTop").textContent = t.left ? `⏱️ ${Math.floor(t.left / 60)}:${String(t.left % 60).padStart(2, "0")}` : "⏱️ Time's up";
+  if (t) $("timerLeft").textContent = t.left ? `⏱️ ${Math.floor(t.left / 60)}:${String(t.left % 60).padStart(2, "0")} left, then ${$("timerThen").querySelector(`[value="${t.then}"]`).textContent}` : "⏱️ Time's up! Every screen shows what comes next.";
+}
+$("timerOn").addEventListener("click", async () => {
+  const out = await call({action: "timer", mins: Number($("timerMins").value), then: $("timerThen").value}).catch(() => null);
+  if (out && out.ok) paintTimer(out.timer);
+});
+$("timerOff").addEventListener("click", async () => {
+  const out = await call({action: "timer", stop: true}).catch(() => null);
+  if (out && out.ok) paintTimer(null);
+});
+setInterval(() => fetch("/pixel/rush").then(r => r.json()).then(o => paintTimer(o.timer || null)).catch(() => {}), 5000);
+$("swarm").addEventListener("click", async () => {
+  const on = $("swarm").dataset.on !== "1";
+  const out = await call({action: "swarm", on}).catch(() => null);
+  if (!out || !out.ok) { $("swarm").textContent = "🐞 Couldn't reach the server"; return; }
+  $("swarm").dataset.on = out.on ? "1" : "";
+  $("swarm").textContent = out.on ? `🐞 Swarm of ${out.of} is out! (press to send it away)` : "🐞 Bug swarm (5 min)";
+  if (out.on) setTimeout(() => { $("swarm").dataset.on = ""; $("swarm").textContent = "🐞 Bug swarm (5 min)"; }, 5 * 60 * 1000);
+});
+$("classBreather").addEventListener("click", async () => {
+  const out = await call({action: "breather"}).catch(() => null);
+  $("classBreather").textContent = out && out.ok ? "🫧 On every screen within 15 seconds" : "🫧 Couldn't reach the server";
+  setTimeout(() => { $("classBreather").textContent = "🫧 Class breather"; }, 5000);
+});
+$("codeRace").addEventListener("click", async () => {
+  const out = await call({action: "code_race"}).catch(() => null);
+  $("codeRace").textContent = !out ? "💻 Couldn't reach the server" : out.error ? "💻 " + out.error : `💻 Code race starting for ${out.count}!`;
+  setTimeout(() => { $("codeRace").textContent = "💻 Code race for everyone"; }, 4000);
+  refresh();
+});
+$("endGame").addEventListener("click", async () => { await call({action: "end_game"}); refresh(); });
+$("photo").addEventListener("click", async () => {
+  const out = await call({action: "photo"}).catch(() => null);
+  if (!out) $("photo").textContent = "📸 Couldn't reach the server";
+  else if (out.error) $("photo").textContent = "📸 " + out.error;
+  else {
+    const extra = out.inside && out.message ? " " + out.message.replace(/^📸\s*/, "") : "";
+    $("photo").textContent = "📸 Kids are picking poses · flash in 15 seconds" + extra;
+  }
+  setTimeout(() => { $("photo").textContent = "📸 Class photo"; }, 4000);
+});
+let roomIsOpen = false;
+$("roomOpen").addEventListener("click", async () => { await call({action: "room", on: !roomIsOpen}); refresh(); });
+$("roomPlaced").addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  await call(b.dataset.placedAll ? {action: "placed_clear"} : {action: "placed_clear", name: b.dataset.placed});
+  refresh();
+});
+$("petLog").addEventListener("click", async e => {
+  const b = e.target.closest("[data-pet-undo]");
+  if (!b) return;
+  b.disabled = true;
+  const out = await call({action: "pet_undo", n: +b.dataset.petUndo});
+  if (out && out.error) { b.textContent = out.error; return; }
+  if (out && out.short) { b.textContent = `Done, but ${out.short} coins were spent already`; setTimeout(refresh, 5000); return; }
+  refresh();
+});
+$("propPool").addEventListener("click", async e => {
+  if (!e.target.closest("#propPoolClear")) return;
+  await call({action: "prop_pool_clear"});
+  refresh();
+});
+$("rows").addEventListener("click", async e => {
+  const nc = e.target.closest("[data-nick-clear]");      // 🏷️ back to their login name
+  if (nc) { await call({action: "nick_clear", name: nc.dataset.nickClear}); refresh(); return; }
+  const b = e.target.closest("[data-let-in]");
+  if (!b) return;
+  b.disabled = true;
+  await call({action: "let_in", name: b.dataset.letIn, on: !!b.dataset.on});
+  refresh();
+});
+// 🎂 Birthday! only shows for a student who is in the open Hang out.
+$("rows").addEventListener("click", async e => {
+  const b = e.target.closest("[data-birthday]");
+  if (!b) return;
+  b.disabled = true;
+  const note = $("roomBirthday");
+  note.hidden = false;
+  note.textContent = `🎂 Starting ${b.dataset.birthday}'s birthday party…`;
+  const out = await call({action: "birthday", name: b.dataset.birthday}).catch(() => null);
+  if (!out) note.textContent = "🎂 Couldn't reach the server. Try again.";
+  else if (out.error) { note.textContent = "🎂 " + out.error; b.disabled = false; }
+  else {
+    const hello = `🎂 Happy birthday, ${out.name}! The class is walking to the Park to sing.`;
+    note.textContent = out.message ? `${hello} ${out.message}` : hello;
+  }
+  refresh();
+});
+// 🎬 Big screen: play one student's Free stage show full size on the projector.
+let bigShowNoteTimer = 0;
+$("rows").addEventListener("click", async e => {
+  const b = e.target.closest("[data-big-show]");
+  if (!b) return;
+  b.disabled = true;
+  const note = $("bigShowNote");
+  clearTimeout(bigShowNoteTimer);
+  note.hidden = false;
+  note.textContent = `🎬 Starting ${b.dataset.bigShow}'s show on the projector…`;
+  const out = await call({action: "big_show", name: b.dataset.bigShow}).catch(() => null);
+  note.textContent = !out ? "🎬 Couldn't reach the server. Check the projector is on, then try again."
+    : out.error ? out.error
+    : `🎬 ${out.name}'s show is on the projector now. If the notes are quiet, click 🔊 Click for sound on the projector.`;
+  b.disabled = false;
+  bigShowNoteTimer = setTimeout(() => { note.hidden = true; }, 15000);
+});
+// 📋 Today's recap: a big, cheerful end to the lesson, on the projector.
+let recapNoteTimer = 0;
+$("recapGo").addEventListener("click", async () => {
+  const b = $("recapGo"), note = $("recapNote");
+  b.disabled = true;
+  clearTimeout(recapNoteTimer);
+  note.hidden = false;
+  note.textContent = "📋 Putting today's recap on the projector…";
+  const out = await call({action: "recap"}).catch(() => null);
+  if (!out) note.textContent = "📋 Couldn't reach the server. Check the projector is on, then try again.";
+  else if (out.error) note.textContent = "📋 " + out.error + " Check the projector is on, then try again.";
+  else note.textContent = `📋 Today's recap is on the projector: ${out.missions} mission${out.missions === 1 ? "" : "s"} `
+    + `and ${out.stars} star${out.stars === 1 ? "" : "s"} so far. Press ✕ Close on the projector when you're ready.`;
+  b.disabled = false;
+  recapNoteTimer = setTimeout(() => { note.hidden = true; }, 20000);
+});
+$("lessonOn").addEventListener("click", async () => { await call({action: "lesson_time", need: +$("lessonNeed").value, mins: +$("lessonMins").value}); refresh(); });
+$("lessonOff").addEventListener("click", async () => { await call({action: "lesson_time", need: 0}); refresh(); });
+// 📚 Each student's own number of missions (or the class's number).
+let lessonEachData = null;
+// 🐾 Creature Ranch: the switches, the class goal and a row for each student with a ranch.
+function paintRanchCard(data) {
+  const r = data.ranch;
+  if (!r) return;
+  $("ranchOn").checked = r.on;
+  $("ranchAll").checked = r.all;
+  $("ranchWords").checked = r.every_word;
+  $("ranchGoalNow").textContent = `❤️ ${r.goal.have} of ${r.goal.need}${r.goal.reached ? ` · reached ${r.goal.reached} ${r.goal.reached === 1 ? "time" : "times"}` : ""}`;
+  if (document.activeElement !== $("ranchGoalNeed")) $("ranchGoalNeed").value = r.goal.need;
+  const kids = data.students.filter(s => s.ranch);
+  $("ranchTable").hidden = !kids.length;
+  $("ranchNone").hidden = !!kids.length;
+  $("ranchRows").innerHTML = kids.map(s => { const g = s.ranch; return `<tr><td>${esc(s.name)}${g.stuck ? ` <span title="On the same job for 5 days or more">🙋</span>` : ""}</td>
+    <td>${g.days}</td><td>${g.creatures}</td><td>${g.book}/${g.of}</td><td>${g.jobs_done ? `✅ all ${g.jobs}` : `${g.job}/${g.jobs}`}</td><td>${g.lines}</td></tr>`; }).join("");
+}
+$("ranchOn").addEventListener("change", async e => { await call({action: "ranch", on: e.target.checked}); refresh(); });
+$("ranchAll").addEventListener("change", async e => { await call({action: "ranch_all", on: e.target.checked}); refresh(); });
+$("ranchWords").addEventListener("change", async e => { await call({action: "ranch_words", on: e.target.checked}); refresh(); });
+$("ranchGoalSet").addEventListener("click", async () => { await call({action: "ranch_goal", need: Number($("ranchGoalNeed").value)}); refresh(); });
+function paintLessonEach(data) {
+  lessonEachData = data;
+  const list = $("lessonEachList");
+  if (list.contains(document.activeElement)) return;          // don't redraw under the teacher's hand
+  const classNeed = data.lesson || +$("lessonNeed").value;
+  const own = data.students.filter(s => s.lesson_own !== null && s.lesson_own !== undefined).length;
+  $("lessonEach").querySelector("summary").textContent = `🧒 A different number for some students${own ? ` (${own} set)` : ""}`;
+  const all = $("lessonEachAll").checked, shown = data.students.filter(s => all || s.online);
+  const away = data.students.length - shown.length;
+  list.innerHTML = shown.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => {
+    const mine = s.lesson_own !== null && s.lesson_own !== undefined, n = mine ? s.lesson_own : classNeed;
+    const what = mine ? (n === 0 ? "<b>0</b> never locked" : `<b>${n}</b>`) : `${n} <small>class</small>`;
+    const now = s.lesson ? ` <small title="Done so far">${s.lesson.done}/${s.lesson.need}</small>` : data.lesson && s.online ? ` <small>✅</small>` : "";
+    return `<div class="each-row${mine ? " own" : ""}"><span>${s.online ? `<span class="on-dot">●</span> ` : ""}${esc(s.name)}${now}</span><span class="row" style="gap:4px">`
+      + `<button class="btn" data-each="${esc(s.name)}" data-to="${n - 1}"${n <= 0 ? " disabled" : ""} aria-label="Fewer missions for ${esc(s.name)}">−</button>`
+      + `<span style="min-width:4.5em;text-align:center">${what}</span>`
+      + `<button class="btn" data-each="${esc(s.name)}" data-to="${n + 1}"${n >= 10 ? " disabled" : ""} aria-label="More missions for ${esc(s.name)}">+</button>`
+      + (mine ? `<button class="btn" data-each="${esc(s.name)}" data-to="" title="Back to the class number">↺</button>` : "")
+      + `</span></div>`;
+  }).join("") || `<span style="color:var(--soft)">${away ? "Nobody is on Pixel Pals right now." : "No students yet."}</span>`;
+  if (away && !all) list.insertAdjacentHTML("beforeend", `<span style="color:var(--soft);font-size:14px;align-self:center">+ ${away} not on now</span>`);
+}
+$("lessonEachAll").addEventListener("change", () => lessonEachData && paintLessonEach(lessonEachData));
+$("lessonEachList").addEventListener("click", async e => {
+  const pick = e.target.closest("[data-each]");
+  if (!pick) return;
+  e.preventDefault();
+  await call({action: "lesson_each", name: pick.dataset.each, need: pick.dataset.to === "" ? null : +pick.dataset.to});
+  pick.blur();
+  refresh();
+});
+// 🧭 Each student's speed, with Pixel Pals' idea next to it.
+function paintSpeedEach(data) {
+  const list = $("speedEachList");
+  if (list.contains(document.activeElement)) return;
+  const words = {"": "Usual", gentle: "🐢 Gentle", fast: "🐇 Fast"};
+  const set = data.students.filter(s => s.speed).length, ideas = data.students.filter(s => s.speed_hint && s.speed_hint !== s.speed).length;
+  $("speedEach").querySelector("summary").textContent = `🧭 Speed and 🔈 easy reading for some students${set ? ` (${set} set)` : ""}${ideas ? ` · Pip has ${ideas} idea${ideas === 1 ? "" : "s"}` : ""}`;
+  list.innerHTML = data.students.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => {
+    const opts = Object.entries(words).map(([v, w]) => `<option value="${v}"${(s.speed || "") === v ? " selected" : ""}>${w}</option>`).join("");
+    const idea = s.speed_hint && s.speed_hint !== s.speed ? ` <small title="Pip's idea">(Pip: ${words[s.speed_hint]})</small>` : "";
+    return `<label class="${s.speed ? "own" : ""}"><span>${esc(s.name)}${idea}</span><select data-speed="${esc(s.name)}" aria-label="Speed for ${esc(s.name)}">${opts}</select></label>
+      <label class="${s.easy_read ? "own" : ""}" title="Bigger words, and each step read out loud by itself"><input type="checkbox" data-easy="${esc(s.name)}"${s.easy_read ? " checked" : ""}> 🔈 Easy reading</label>`;
+  }).join("") || `<span style="color:var(--soft)">No students yet.</span>`;
+}
+$("speedEachList").addEventListener("change", async e => {
+  const easy = e.target.closest("[data-easy]");
+  if (easy) { await call({action: "easy_read", name: easy.dataset.easy, on: easy.checked}); easy.blur(); refresh(); return; }
+  const pick = e.target.closest("[data-speed]");
+  if (!pick) return;
+  await call({action: "speed", name: pick.dataset.speed, speed: pick.value});
+  pick.blur();
+  refresh();
+});
+// 📄 Each Python idea as a bar: ✅ got it, 🌱 learning, ⬜ not started.
+function paintClassIdeas(ideas) {
+  const n = ideas.length ? ideas[0].got + ideas[0].learning + ideas[0].not : 0;
+  $("classIdeas").innerHTML = !n ? "No students yet." : `<table style="width:100%;border-collapse:collapse;font-size:14px">${ideas.map(i => `<tr>
+      <td style="padding:2px 8px 2px 0;white-space:nowrap">${esc(i.idea)}</td>
+      <td style="width:100%"><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:#eee" title="✅ ${i.got} · 🌱 ${i.learning} · ⬜ ${i.not}">
+        <span style="width:${100 * i.got / n}%;background:#2e9e64"></span><span style="width:${100 * i.learning / n}%;background:#b6e3a8"></span></div></td>
+      <td style="padding-left:8px;white-space:nowrap">✅ ${i.got} · 🌱 ${i.learning} · ⬜ ${i.not}</td></tr>`).join("")}</table>`;
+}
+// ✍️ Class missions students made: waiting ones first, to approve or take off.
+function paintKidMissions(made) {
+  const list = made.slice().sort((a, b) => a.ok - b.ok);
+  $("kidMissions").innerHTML = list.length ? list.map(m => `<div class="kid-mission" style="border-top:1px solid #ddd;padding:6px 0">
+      <b>${m.ok ? "✅" : "⏳"} ${esc(m.goal)}</b> <small>by ${esc(m.by)}${m.ok ? ` · ${m.done} finished it` : ""}</small><br>
+      <small>Pip checks: ${m.checks.map(esc).join(" · ")}</small>
+      <pre style="margin:4px 0;max-height:120px;overflow:auto;background:#f6f4fb;padding:6px;border-radius:8px">${esc(m.code)}</pre>
+      ${m.ok ? "" : `<button class="btn" data-made-ok="${esc(m.mid)}">✅ Approve</button> `}<button class="btn" data-made-del="${esc(m.mid)}">🗑 Take it off</button></div>`).join("")
+    : "None yet.";
+}
+$("kidMissions").addEventListener("click", async e => {
+  const b = e.target.closest("[data-made-ok], [data-made-del]");
+  if (!b) return;
+  await call(b.dataset.madeOk ? {action: "class_mission_ok", mid: b.dataset.madeOk} : {action: "class_mission_del", mid: b.dataset.madeDel});
+  refresh();
+});
+$("lessonWho").addEventListener("click", async e => {
+  const b = e.target.closest("[data-let-go]");
+  if (b) { await call({action: "lesson_let_go", name: b.dataset.letGo}); refresh(); }
+});
+$("powerSpeed").addEventListener("change", async e => { await call({action: "power", speed: e.target.value}); refresh(); });
+$("powerWho").addEventListener("click", async e => {
+  const b = e.target.closest("[data-power-fill]");
+  if (b) { await call({action: "power_fill", name: b.dataset.powerFill}); refresh(); }
+});
+$("graspOn").addEventListener("change", async e => { await call({action: "grasp", on: e.target.checked}); refresh(); });
+$("magicOn").addEventListener("change", async e => { await call({action: "magic", on: e.target.checked}); refresh(); });
+$("postcardsOn").addEventListener("change", async e => { await call({action: "postcards", on: e.target.checked}); refresh(); });
+// 💌 Code postcards students sent each other, newest first. 🗑️ takes one out of the friend's box.
+async function showPostcards() {
+  const out = await call({action: "postcard_list"}).catch(() => null);
+  $("postcardList").innerHTML = !out || out.error ? `<tr><td style="color:var(--soft)">Couldn't reach the server.</td></tr>`
+    : out.cards.length ? out.cards.map(c => `<tr><td><b>${esc(c.from)}</b> to <b>${esc(c.to)}</b><br><small style="color:var(--soft)">${esc(c.day)}</small></td><td><pre style="margin:0;white-space:pre-wrap">${esc(c.code)}</pre></td>
+    <td><button class="btn" data-postcard-del="${esc(c.card)}" data-postcard-of="${esc(c.to_id)}">🗑️ Take away</button></td></tr>`).join("")
+    : `<tr><td style="color:var(--soft)">No postcards yet.</td></tr>`;
+}
+$("postcardLook").addEventListener("click", showPostcards);
+// 🎄 Tree Lane: every tree, who hung each ornament and gave each present, and what's inside.
+const lanePic = art => { try { const img = PalStage.madePicture(art, 2); return img.toDataURL(); } catch (_) { return ""; } };
+function showLane(lane) {
+  $("laneNote").textContent = !lane ? "Couldn't reach the server." : lane.present_day ? "🎁 Presents can be opened now." : "🤫 Presents marked wait stay wrapped until Present day.";
+  $("laneDay").textContent = lane && lane.present_day ? "🎁 It's Present day" : "🎁 Present day!";
+  paintSnowDay(lane);
+  $("laneList").innerHTML = !lane ? "" : !lane.trees.length ? `<tr><td style="color:var(--soft)">Nobody has planted a tree yet.</td></tr>` : lane.trees.map(t =>
+    `<tr><td><b>🌲 ${esc(t.name)}</b>${t.real !== t.name ? `<br><small style="color:var(--soft)">${esc(t.real)}</small>` : ""}<br><button class="btn" data-lane-del="${t.id}">✖ Take the tree away</button></td><td>` +
+    (t.orn.map(o => `<span style="display:inline-block;margin:2px 6px 2px 0">${o.art ? `<img src="${lanePic(o.art)}" alt="" style="height:24px;image-rendering:pixelated;vertical-align:middle">` : ""} ${esc(o.name)} <small>from ${esc(o.by)}</small> <button class="btn" data-lane-del="${t.id}" data-lane-orn="${o.i}">✖</button></span>`).join("") || `<small style="color:var(--soft)">No ornaments</small>`) +
+    `</td><td>` + (t.gifts.map(g => `<span style="display:inline-block;margin:2px 6px 2px 0">🎁 ${esc(g.what)} <small>from ${esc(g.from)}${g.wait ? " · 🤫" : ""}</small> <button class="btn" data-lane-del="${t.id}" data-lane-gift="${g.id}">✖</button></span>`).join("") || `<small style="color:var(--soft)">No presents</small>`) + `</td></tr>`).join("");
+}
+// ❄️ Snow Day and 🎁 Present day, in the ⭐ bar while it's winter.
+function paintSnowDay(lane) {
+  if (!lane) return;
+  $("snowDay").hidden = $("quickPresent").hidden = !lane.on;
+  $("snowDay").textContent = lane.snow_day ? "❄️ Snow Day is on: stop it" : "❄️ Start Snow Day";
+  $("snowDay").classList.toggle("go", !lane.snow_day);
+  $("quickPresent").textContent = lane.present_day ? "🎁 Presents can be opened" : "🎁 Present day!";
+  $("quickPresent").disabled = !!lane.present_day;
+  $("ejGiftsBtn").hidden = !lane.on;
+}
+// 🎁 Presents from ej (server.py ej_gifts_*): who's on, tree or 🕎 menorah, then give, then open on the board.
+const EJG_STATE = {none: "", waiting: " · 🎁 under the tree", opened: " · ✅ opened"};
+function showEjGifts(out, note) {
+  if (!out || out.error) { $("ejGiftsNote").textContent = out ? out.error : "Couldn't reach the server."; return; }
+  const kids = out.kids || [];
+  $("ejGiftsKids").innerHTML = kids.length ? kids.map(k => `<button class="btn" data-ejg-kid="${esc(k.id)}" data-ejg-kind="${k.kind === "menorah" ? "tree" : "menorah"}" title="Tap to switch between a tree and a menorah">${k.kind === "menorah" ? "🕎" : "🎄"} ${esc(k.name)}<small style="color:var(--soft)">${EJG_STATE[k.state] || ""}</small></button>`).join("")
+    : `<span style="font-size:14px;color:var(--soft)">Nobody is on Pixel Pals right now.</span>`;
+  const fresh = kids.filter(k => k.on && k.state !== "waiting").length;      // 🟢 on now; 🎉 opened theirs already: the next one is a fun bundle
+  $("ejGiftsGive").textContent = `🎁 Give presents${fresh ? ` (${fresh})` : ""}`;
+  $("ejGiftsGive").disabled = !fresh;
+  const on = out.waiting_on ?? out.waiting, later = (out.waiting || 0) - (on || 0);      // 📺 only the kids who are on now
+  $("ejGiftsOpen").textContent = `📺 Open them on the board${on ? ` (${on} on now)` : ""}`;
+  $("ejGiftsOpen").disabled = !on;
+  $("ejGiftsOpen").title = later > 0 ? `${later} more wait for when those kids are on` : "";
+  $("ejGiftsNote").textContent = note || "";
+}
+const ejGiftsLoad = async note => showEjGifts(await call({action: "ej_gifts"}).catch(() => null), note);
+$("ejGiftsBtn").addEventListener("click", () => { $("ejGiftsPanel").hidden = !$("ejGiftsPanel").hidden; if (!$("ejGiftsPanel").hidden) ejGiftsLoad(); });
+$("ejGiftsLook").addEventListener("click", () => ejGiftsLoad());
+$("ejGiftsKids").addEventListener("click", async e => {
+  const b = e.target.closest("[data-ejg-kid]");
+  if (!b) return;
+  b.disabled = true;
+  showEjGifts(await call({action: "ej_gift_kind", id: b.dataset.ejgKid, kind: b.dataset.ejgKind}).catch(() => null));
+});
+$("ejGiftsGive").addEventListener("click", async () => {
+  $("ejGiftsGive").disabled = true;
+  const out = await call({action: "ej_gifts_give"}).catch(() => null);
+  showEjGifts(out, out && out.ok ? `🎁 ${out.given} present${out.given === 1 ? "" : "s"} under the trees.` : "");
+});
+$("ejGiftsOpen").addEventListener("click", async () => {
+  $("ejGiftsOpen").disabled = true;
+  const out = await call({action: "ej_gifts_open"}).catch(() => null);
+  if (out && out.ok) showEjGifts(out, `📺 ${out.opened} opening on the board now!`); else showEjGifts(out);
+});
+$("ejGiftsAgain").addEventListener("click", async () => {
+  const out = await call({action: "ej_gifts_again"}).catch(() => null);
+  $("ejGiftsNote").textContent = !out ? "Couldn't reach the server." : out.error || "📺 Playing again on the board.";
+});
+$("snowDay").addEventListener("click", async () => {
+  const on = $("snowDay").textContent.startsWith("❄️ Start");
+  const out = await call({action: "snow_day", on}).catch(() => null);
+  showLane(out && out.lane);
+});
+$("quickPresent").addEventListener("click", async () => { const out = await call({action: "lane_day", on: true}).catch(() => null); showLane(out && out.lane); });
+$("laneLook").addEventListener("click", async () => { const out = await call({action: "lane_list"}).catch(() => null); showLane(out && out.lane); });
+$("laneDay").addEventListener("click", async () => { const out = await call({action: "lane_day", on: true}).catch(() => null); showLane(out && out.lane); });
+$("laneList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-lane-del]");
+  if (!b) return;
+  b.disabled = true;
+  const what = {action: "lane_del", tree: +b.dataset.laneDel};
+  if (b.dataset.laneOrn !== undefined) what.orn = +b.dataset.laneOrn;
+  if (b.dataset.laneGift !== undefined) what.gift = +b.dataset.laneGift;
+  const out = await call(what).catch(() => null);
+  showLane(out && out.lane);
+});
+$("postcardList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-postcard-del]");
+  if (!b) return;
+  b.disabled = true;
+  await call({action: "postcard_del", id: b.dataset.postcardOf, card: Number(b.dataset.postcardDel)}).catch(() => null);
+  showPostcards();
+});
+$("extrasOn").addEventListener("change", async e => { await call({action: "extras", on: e.target.checked}); refresh(); });
+$("shellsOn").addEventListener("change", async e => { await call({action: "shells", on: e.target.checked}); refresh(); });
+$("tabsSteps").addEventListener("change", async e => { await call({action: "tabs", on: e.target.checked}); refresh(); });
+let stuckNow = null;           // 🧭 the mission most students here are stuck on
+function paintStuck(st) {
+  stuckNow = st;
+  $("stuckCard").hidden = !st;
+  if (!st) return;
+  $("stuckWhat").textContent = `🧭 ${st.names.length} students are stuck on ${st.name} (${st.chapter_name}).`;
+  $("stuckWho").textContent = st.names.join(", ");
+  $("stuckBug").hidden = !st.bug_ok;
+}
+for (const [id, d] of [["cpStart", "start"], ["cpPlace", "place"], ["cpEnd", "end"]])       // 🧩
+  $(id).addEventListener("click", async () => {
+    const out = await call({action: "class_puzzle", do: d, mission: $("cpPick").value}).catch(() => null);
+    $("cpMsg").textContent = !out ? "Couldn't reach the server." : out.error || "";
+    if (out && !out.error) refresh();
+  });
+$("lsForm").addEventListener("submit", async e => {        // 🧪
+  e.preventDefault();
+  const out = await call({action: "line_show", line: $("lsText").value}).catch(() => null);
+  if (out && out.error) $("lsNow").textContent = out.error;
+  refresh();
+});
+$("lsClear").addEventListener("click", () => call({action: "line_show", do: "clear"}).then(refresh).catch(() => null));
+for (const [id, d] of [["monsterStart", "start"], ["monsterEnd", "end"]])
+  $(id).addEventListener("click", () => call({action: "monster", do: d}).then(refresh).catch(() => null));
+for (const [id, d] of [["srStart", "start"], ["srEnd", "end"]])
+  $(id).addEventListener("click", () => call({action: "symbol_race", do: d}).then(refresh).catch(() => null));
+for (const [id, d] of [["swStart", "start"], ["swReveal", "reveal"], ["swEnd", "end"]])
+  $(id).addEventListener("click", async () => {
+    const out = await call({action: "short_wall", do: d, mission: $("swPick").value}).catch(() => null);
+    if (out && out.error) $("swNow").textContent = out.error;
+    refresh();
+  });
+$("stuckHint").addEventListener("click", async () => {
+  if (!stuckNow) return;
+  const out = await call({action: "stuck_hint", mission: stuckNow.key}).catch(() => null);
+  $("stuckWho").textContent = out && out.sent ? `💡 Sent to ${out.sent}.` : (out && out.error) || "That didn't send.";
+});
+let plan = null;                 // 🧭
+function paintPlan(p) {
+  plan = p;
+  $("planDo").hidden = !p || !!p.all_done;
+  if (!p) { $("planText").textContent = "No students yet."; return; }
+  if (p.all_done) { $("planText").textContent = `🎉 ${p.all_done === 1 ? "Your student has" : `All ${p.all_done} students have`} finished every mission. The 🕹️ Arcade is theirs.`; return; }
+  const ch = p.stuck ? p.stuck.chapter : p.chapter;
+  $("planText").innerHTML = `<b>${p.on} of ${p.of}</b> students are on <b>${esc(p.chapter_name)}</b>${p.behind ? `; ${p.behind} are behind it` : ""}.`
+    + (p.stuck ? `<br>🧭 <b>${p.stuck.count}</b> are stuck on <b>${esc(p.stuck.name)}</b> (${esc(p.stuck.chapter_name)}): ${p.stuck.names.map(esc).join(", ")}.` : "")
+    + (p.slow_key ? `<br>⌨️ The class's slowest key: <code style="font-size:18px;font-weight:800">${esc(p.slow_key)}</code>` : "");
+  $("planStrips").textContent = `✂️ Paper strips for ${p.stuck ? p.stuck.chapter_name : p.chapter_name}`;
+  $("planIdea").textContent = `📅 Make ${p.stuck ? p.stuck.chapter_name : p.chapter_name} today's idea`;
+  $("planStrips").dataset.ch = $("planIdea").dataset.ch = ch;
+  $("planBug").hidden = !(p.stuck && p.stuck.bug_ok);
+  $("planRace").hidden = !p.slow_key;
+}
+$("planStrips").addEventListener("click", () => window.open("/pixel/strips#ch=" + encodeURIComponent($("planStrips").dataset.ch)));
+$("planIdea").addEventListener("click", () => call({action: "today_idea", ch: $("planIdea").dataset.ch}).then(refresh).catch(() => null));
+$("planBug").addEventListener("click", () => plan && plan.stuck && call({action: "bug_day", do: "start", mission: plan.stuck.key}).then(refresh).catch(() => null));
+$("planRace").addEventListener("click", () => call({action: "symbol_race", do: "start"}).then(refresh).catch(() => null));
+$("stuckBug").addEventListener("click", () => stuckNow && call({action: "bug_day", do: "start", mission: stuckNow.key}).then(refresh).catch(() => null));
+$("stuckIdea").addEventListener("click", () => stuckNow && call({action: "today_idea", ch: stuckNow.chapter}).then(refresh).catch(() => null));
+function paintBugDay(bd) {
+  if (!$("bdNow").dataset.idle) $("bdNow").dataset.idle = $("bdNow").textContent;
+  $("bdStart").textContent = bd ? "🐛 Another bug" : "🐛 Put a bug on the projector";
+  $("bdReveal").hidden = !bd || bd.reveal;
+  $("bdEnd").hidden = !bd;
+  $("bdNow").textContent = !bd ? $("bdNow").dataset.idle : bd.reveal ? `Line ${bd.line}. ${bd.counts[bd.line - 1]} of ${bd.voted} found it.` : `On the projector: ${bd.title}. ${bd.voted} voted so far.`;
+}
+for (const [id, d] of [["bdStart", "start"], ["bdReveal", "reveal"], ["bdEnd", "end"]])
+  $(id).addEventListener("click", () => call({action: "bug_day", do: d}).then(refresh).catch(() => null));
+$("asksOn").addEventListener("change", async e => { await call({action: "asks", on: e.target.checked}); refresh(); });
+$("checkinOn").addEventListener("change", async e => { await call({action: "checkin", on: e.target.checked}); refresh(); });
+$("checksOn").addEventListener("change", async e => { await call({action: "checks", on: e.target.checked}); refresh(); });
+$("arcadePlayOn").addEventListener("change", async e => { await call({action: "arcade_play", on: e.target.checked}); refresh(); });
+$("arcadeIdeasOn").addEventListener("change", async e => { await call({action: "arcade_ideas", on: e.target.checked}); refresh(); });
+$("arcadeIdeasLook").addEventListener("click", async () => {
+  const out = await call({action: "arcade_ideas_list"}).catch(() => null);
+  if (!out || out.error) { $("arcadeIdeas").textContent = "Couldn't reach the server."; return; }
+  $("arcadeIdeas").innerHTML = out.ideas.length ? out.ideas.map(i => `<article><div><span><b>${esc(i.name)}</b>: “${esc(i.idea)}”</span></div>
+    ${i.ok ? `<div><span>→ <b>${esc(i.title)}</b>: ${i.steps.map(esc).join(" · ")}</span></div>` : `<div><span>→ 🛡️ ${i.stopped ? "Stopped before sending (not a school topic)" : "Not planned"}. Suggested instead: ${esc(i.say)}</span></div>`}</article>`).join("")
+    : "<p>No ideas typed yet.</p>";
+});
+$("boltOn").addEventListener("change", async e => { await call({action: "bolt", on: e.target.checked}); refresh(); });
+$("memoryOn").addEventListener("change", async e => { await call({action: "memory", on: e.target.checked}); refresh(); });
+$("roomTyping").addEventListener("change", async e => { await call({action: "room_words", on: e.target.checked}); refresh(); });
+$("strip").addEventListener("click", e => {
+  const tile = e.target.closest("[data-place]");
+  if (!tile || tile.disabled) return;
+  stripPick = stripPick === tile.dataset.place ? null : tile.dataset.place;
+  applyStrip();
+});
+// Every pal in the class on one page, to print and pin up.
+let classRows = [];
+$("poster").addEventListener("click", () => {
+  const pals = classRows.filter(s => s.picture);
+  // 🐾 Each pal with its pet beside it, and both names.
+  $("posterGrid").innerHTML = pals.map(s => `<div><canvas class="pal" data-picture="${esc(JSON.stringify(s.picture))}"></canvas>` +
+    (s.pet ? `<canvas class="pet" data-pet="${esc(s.pet.kind)}"${s.pet.shiny ? ' data-shiny="1"' : ""}></canvas>` : "") +
+    `<b>${esc(s.name)}${s.pet ? ` &amp; ${esc(s.pet.name)}` : ""}</b></div>`).join("");
+  $("posterGrid").querySelectorAll("canvas.pal").forEach(paintPal);
+  $("posterGrid").querySelectorAll("canvas.pet").forEach(cv => {
+    const img = typeof PalStage !== "undefined" && PalStage.petPicture(cv.dataset.pet, 4, !!cv.dataset.shiny);
+    if (!img) { cv.remove(); return; }
+    cv.width = img.width; cv.height = img.height; cv.getContext("2d").drawImage(img, 0, 0);
+  });
+  print();
+});
+refresh();
+setInterval(refresh, 8000);
+</script>
+</body>
+</html>

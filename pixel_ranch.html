@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creature Ranch</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🐾</text></svg>">
+<style>
+  /* 🐾 Creature Ranch, inside Pixel Pals' 🐾 Ranch tab. Cream paper, soft lines, round buttons:
+     the ranch on the left is the loud part; the code on the right stays calm. */
+  :root {
+    color-scheme: light;
+    --cream: #fff8ec; --paper: #fffdf8; --line: #eadfcb; --line-2: #dccfb5;
+    --ink: #1b1530; --soft: #57506e; --dim: #7a7287;
+    --pink: #ff5fa2; --pink-deep: #c9286f; --plum: #6a3de8; --plum-soft: #efe8ff;
+    --mint: #2ec4a6; --mint-deep: #1d8f78; --mint-soft: #ddf6ef;
+    --sun: #ffd23f; --sun-soft: #fff3c4; --clover: #2f9e4f; --red: #d6455b;
+    --ui: ui-rounded, "Nunito", "Varela Round", system-ui, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    --code-size: 16px; --code-line: 1.5;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 600 15px/1.4 var(--ui); overflow: hidden; }
+  button, textarea, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
+  small { font-size: 15px; }
+  code { font: 700 1em var(--mono); background: var(--plum-soft); color: #4b2bb3; padding: 0 5px; border-radius: 6px; white-space: pre; }
+
+  .soft { min-height: 40px; border: 2px solid var(--line-2); background: var(--paper); border-radius: 14px; padding: 6px 14px; font-weight: 800; color: var(--ink); box-shadow: 0 2px 0 var(--line-2); white-space: nowrap; }
+  .soft:hover:not(:disabled) { border-color: var(--pink); background: #fff0f6; }
+  .soft:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+  .soft:disabled { opacity: .55; }
+  .go { min-height: 48px; border: 0; border-radius: 16px; background: var(--pink); color: #fff; font-weight: 900; font-size: 19px; padding: 8px 22px; box-shadow: 0 4px 0 var(--pink-deep); white-space: nowrap; }
+  .go:hover:not(:disabled) { background: #ff7fb5; }
+  .go:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--pink-deep); }
+  .go:disabled { opacity: .7; cursor: wait; }
+  .go.nudge { animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 50% { box-shadow: 0 4px 0 var(--pink-deep), 0 0 0 6px rgba(255, 95, 162, .28); } }
+  .go.skip, .go.skip:hover:not(:disabled) { background: var(--plum); box-shadow: 0 4px 0 #4a24b8; }
+  .buy { min-height: 40px; border: 0; border-radius: 12px; padding: 6px 14px; font-weight: 900; background: var(--mint); color: #08352c; box-shadow: 0 3px 0 var(--mint-deep); white-space: nowrap; }
+  .buy:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--mint-deep); }
+  .buy:disabled { background: #ece6da; color: var(--dim); box-shadow: none; }
+
+  /* ---- Not open / not joined ---------------------------------------------------------------- */
+  .gate { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; }
+  .gate-card { max-width: 480px; background: var(--paper); border: 2px solid var(--line); border-radius: 24px; padding: 26px 30px; box-shadow: 0 10px 30px rgba(80, 60, 30, .12); }
+  .gate-card .big { font-size: 64px; line-height: 1; }
+  .gate-card h1 { margin: 8px 0 6px; font-size: 28px; font-weight: 900; }
+  .gate-card p { margin: 0; font-size: 17px; color: var(--soft); }
+
+  /* ---- The page: the ranch on the left (60%), the code on the right (40%) -------------------- */
+  .app { height: 100%; display: grid; grid-template-columns: minmax(0, 60fr) minmax(400px, 40fr); gap: 10px; padding: 10px; }
+  .left { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  .field { position: relative; min-height: 0; border-radius: 20px; overflow: hidden; background: #dcefc6; box-shadow: inset 0 0 0 2px rgba(60, 90, 40, .12); }
+  .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  .field.placing canvas { cursor: crosshair; }
+  .caption { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); max-width: calc(100% - 150px); padding: 7px 16px; border-radius: 99px; background: rgba(255, 253, 248, .95); box-shadow: 0 4px 14px rgba(40, 60, 30, .2); font-size: 16px; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .caption.waste { background: #eceaf0; color: var(--soft); }
+  .field-tools { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+  .field-tools .soft { background: rgba(255, 253, 248, .95); }
+  .place-bar { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; border-radius: 16px; background: #fffbe6; border: 2px solid var(--sun); font-size: 16px; font-weight: 800; }
+  .place-bar span { flex: 1; min-width: 0; }
+
+  .daybar { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 16px; background: var(--paper); border: 2px solid var(--line); min-height: 50px; }
+  .daybar .day { font-size: 17px; font-weight: 900; white-space: nowrap; }
+  .energy { display: flex; align-items: center; gap: 6px; flex: 0 1 220px; min-width: 120px; }
+  .energy i { flex: 1; height: 14px; border-radius: 7px; background: #efe8da; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line-2); }
+  .energy i b { display: block; height: 100%; width: 100%; border-radius: 7px; background: linear-gradient(90deg, #ffd23f, #ffb02e); transition: width .15s linear; }
+  .energy.low i b { background: #ff8a5c; }
+  .energy span { font-size: 15px; font-weight: 800; white-space: nowrap; }
+  .clovers { font-size: 18px; font-weight: 900; color: var(--clover); white-space: nowrap; padding: 2px 10px; border-radius: 12px; background: #e8f6e2; }
+  .clovers.bump { animation: bump .5s; }
+  @keyframes bump { 40% { transform: scale(1.2); } }
+  .next-up { flex: 1 1 auto; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 99px; background: var(--cream); padding: 4px 12px; text-align: left; font-size: 15px; font-weight: 800; color: var(--soft); }
+  .next-up:hover { border-color: var(--pink); }
+  .next-up .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .next-up i { flex: 0 0 56px; height: 8px; border-radius: 4px; background: #efe8da; overflow: hidden; }
+  .next-up i b { display: block; height: 100%; background: linear-gradient(90deg, #7ad66f, #2f9e4f); }
+
+  .right { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto auto minmax(110px, 1fr) auto auto; gap: 8px; }
+  .panel-buttons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .panel-buttons button { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 3px 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--paper); font-size: 15px; font-weight: 800; line-height: 1.1; color: var(--ink); position: relative; }
+  .panel-buttons button i { font-style: normal; font-size: 20px; line-height: 1.1; }
+  .panel-buttons button:hover { border-color: var(--pink); background: #fff0f6; }
+  .panel-buttons button.on { border-color: var(--pink); background: #ffe3ef; }
+  .panel-buttons button .pip { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--pink); color: #fff; font: 900 15px/20px var(--ui); }
+
+  .job { min-height: 0; max-height: 36vh; overflow: auto; background: var(--sun-soft); border: 2px solid #f3dc86; border-radius: 16px; padding: 8px 12px; }
+  .job.done { animation: jobdone 1.4s; }
+  @keyframes jobdone { 0%, 60% { background: #d9f7e9; border-color: var(--mint); } }
+  .job-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .job-top small { font-size: 15px; color: #7a5c08; font-weight: 800; white-space: nowrap; }
+  .job-top b { font-size: 19px; font-weight: 900; }
+  .job-top .pay { margin-left: auto; font-weight: 900; color: var(--clover); white-space: nowrap; }
+  .job p { margin: 3px 0 0; font-size: 16px; }
+  .try { margin-top: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; }
+  .try-head { font-weight: 900; padding-top: 4px; white-space: nowrap; }
+  .try pre { margin: 0; padding: 4px 0; background: #fffdf3; border-radius: 10px; font: 700 16px/1.45 var(--mono); overflow-x: auto; }
+  .try pre span { display: block; padding: 0 10px 0 calc(8px + 1.3em); text-indent: -1.3em; white-space: pre; color: #6f6758; }
+  .try pre span::before { content: "•"; display: inline-block; width: 1.3em; text-indent: 0; color: #c9bfa8; }
+  .try pre span.next { color: var(--ink); background: #ffe9a6; }
+  .try pre span.next::before { content: "▸"; color: #b07d00; }
+  .try pre span.ok { color: var(--mint-deep); }
+  .try pre span.ok::before { content: "✓"; color: var(--mint-deep); }
+  .job .waits { margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: #fffdf3; }
+
+  .code-box { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border-radius: 16px; background: var(--paper); border: 2px solid var(--line); overflow: hidden; }
+  .code-box.rules { border-color: #9fd9cc; }
+  .code-tabs { display: flex; align-items: stretch; gap: 4px; padding: 5px 6px 0; background: #f6efe1; }
+  .code-tabs button { min-height: 40px; border: 0; border-radius: 12px 12px 0 0; padding: 4px 12px; font-weight: 900; font-size: 15px; color: var(--soft); background: transparent; white-space: nowrap; }
+  .code-tabs button.on { background: var(--paper); color: var(--ink); }
+  .code-tabs button[data-ranch-tab="rules"].on { background: #effaf6; color: #0f5a4a; }
+  .code-tabs .lines { margin-left: auto; align-self: center; padding: 0 6px; font-size: 15px; font-weight: 800; color: var(--soft); white-space: nowrap; }
+  .code-tabs .lines.over { color: var(--red); }
+  .editor { position: relative; min-height: 0; display: grid; grid-template-columns: 2.4em minmax(0, 1fr); }
+  .code-box.rules .editor { background: #effaf6; }
+  .gutter { margin: 0; padding: 8px 6px 8px 0; text-align: right; overflow: hidden; color: #a39780; font: var(--code-size)/var(--code-line) var(--mono); user-select: none; background: #fbf6ec; }
+  .gutter span { display: block; }
+  .gutter span.on { color: #fff; background: var(--mint-deep); border-radius: 0 6px 6px 0; font-weight: 800; }
+  .gutter span.bad { color: #fff; background: var(--red); border-radius: 0 6px 6px 0; font-weight: 800; }
+  #code { display: block; width: 100%; height: 100%; margin: 0; padding: 8px 10px; border: 0; outline: 0; resize: none; background: transparent; font: 600 var(--code-size)/var(--code-line) var(--mono); white-space: pre; overflow: auto; tab-size: 4; caret-color: var(--pink-deep); }
+  #code::placeholder { color: #9a907c; }
+  .line-bar { position: absolute; left: 2.4em; right: 0; height: calc(var(--code-size) * var(--code-line)); background: rgba(46, 196, 166, .18); pointer-events: none; }
+  .line-bar.bad { background: rgba(214, 69, 91, .16); }
+  .line-bar.put { background: rgba(255, 210, 63, .4); }
+  .rules-locked { grid-column: 1 / -1; padding: 14px 16px; font-size: 16px; overflow: auto; }
+  .rules-locked p { margin: 0 0 8px; }
+
+  .run-row { display: flex; gap: 8px; }
+  .run-row .go { flex: 1; }
+  .note { min-height: 46px; max-height: 24vh; overflow: auto; border-radius: 16px; padding: 7px 12px; background: var(--paper); border: 2px solid var(--line); font-size: 15px; }
+  .note.bad { border-color: #f0a7b3; background: #fff3f5; }
+  .note.fine { border-color: #9fd9cc; background: #f2fbf8; }
+  .note.pop { animation: pop .4s cubic-bezier(.2, .9, .3, 1.4); }
+  @keyframes pop { from { transform: scale(.96); opacity: .4; } }
+  .note b.head { display: block; font-size: 16px; font-weight: 900; }
+  .note p { margin: 3px 0 0; }
+  .note .sum { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; font-size: 16px; font-weight: 900; }
+  .note .perfect { color: #8a6000; }
+  .note .said { color: var(--plum); }
+
+  /* ---- Panels: over the right side, never over the ranch ------------------------------------ */
+  .sheet { position: absolute; inset: 0; z-index: 10; display: grid; grid-template-rows: auto minmax(0, 1fr); border-radius: 18px; background: var(--paper); border: 2px solid var(--line-2); box-shadow: 0 12px 34px rgba(60, 40, 20, .18); overflow: hidden; animation: rise .22s ease-out; }
+  @keyframes rise { from { transform: translateY(12px); opacity: 0; } }
+  .sheet-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; background: #f6efe1; }
+  .sheet-head h2 { margin: 0; font-size: 21px; font-weight: 900; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sheet-body { min-height: 0; overflow: auto; padding: 12px 14px 16px; }
+  .sheet-body code, .job code, .note code { white-space: pre-wrap; }
+  .sheet-body h3 { margin: 14px 0 6px; font-size: 16px; font-weight: 900; color: var(--pink-deep); }
+  .sheet-body h3:first-child { margin-top: 0; }
+  .sheet-body p.say { margin: 0 0 8px; color: var(--soft); }
+  .rows { display: grid; gap: 8px; }
+  .row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 10px; border-radius: 14px; background: var(--cream); border: 2px solid var(--line); }
+  .row .ico { font-size: 28px; text-align: center; line-height: 1; }
+  .row b { display: block; }
+  .row small { display: block; color: var(--soft); font-size: 15px; line-height: 1.3; }
+  .row.have { opacity: .75; }
+  .row.done { background: #effaf6; border-color: #bfe8dc; }
+  .row .tag { font-weight: 900; color: var(--mint-deep); white-space: nowrap; }
+  .meter { height: 10px; border-radius: 5px; background: #efe8da; overflow: hidden; margin-top: 4px; }
+  .meter b { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #7ad66f, #2f9e4f); }
+  .class-goal { padding: 10px 12px; border-radius: 14px; background: #fff0f6; border: 2px solid #ffc3dc; margin-bottom: 12px; }
+  .class-goal .meter { height: 14px; }
+  .class-goal .meter b { background: linear-gradient(90deg, var(--pink), #ff9a5c); }
+
+  .book-home { margin-bottom: 10px; }
+  .book-home h3 { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .book-home h3 small { color: var(--soft); font-size: 15px; font-weight: 700; }
+  .book-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .kind { display: grid; justify-items: center; align-content: start; gap: 1px; padding: 6px 2px 5px; border-radius: 12px; background: var(--cream); border: 2px solid var(--line); text-align: center; min-width: 0; }
+  .kind .e { font-size: 30px; line-height: 1.15; }
+  .kind span { font-size: 15px; font-weight: 800; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kind.miss { background: #f1ece2; }
+  .kind.miss .e { filter: grayscale(1) brightness(1.3) opacity(.35); }
+  .kind.gold { border-color: var(--sun); background: #fff8d6; }
+
+  .words { display: grid; gap: 6px; }
+  .word { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 6px 8px; border-radius: 12px; background: var(--cream); border: 2px solid var(--line); }
+  .word button { min-height: 40px; max-width: 100%; border: 2px solid #cbbcf5; border-radius: 12px; background: var(--plum-soft); color: #4b2bb3; padding: 4px 10px; font: 700 15px var(--mono); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .word button:hover:not(:disabled) { border-color: var(--plum); }
+  .word button.creature { border-color: #9fd9cc; background: #e3f7f1; color: #0f5a4a; }
+  .word span { font-size: 15px; }
+  .word.locked { background: #f1ece2; }
+  .word.locked button { border-color: #d8d0c2; background: #ebe5da; color: #6f6758; }
+  .word.locked span { color: var(--soft); }
+
+  .bag-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+  .friends { display: flex; flex-wrap: wrap; gap: 8px; }
+  .visit-field { position: relative; height: clamp(170px, 34vh, 300px); border-radius: 16px; overflow: hidden; background: #dcefc6; margin: 6px 0 10px; }
+  .visit-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .read-code { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: #fbf6ec; border: 2px solid var(--line); font: 600 15px/1.5 var(--mono); white-space: pre; overflow: auto; max-height: 40vh; }
+
+  .pet-card { text-align: center; }
+  .pet-card .e { font-size: 72px; line-height: 1.1; }
+  .pet-card .facts { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 12px; font-size: 16px; font-weight: 800; }
+  .name-form { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .name-form input { min-height: 44px; width: min(240px, 100%); padding: 6px 12px; border-radius: 12px; border: 2px solid var(--line-2); font-size: 18px; font-weight: 800; background: #fff; }
+  .name-form input:focus { border-color: var(--pink); outline: 0; }
+  .pet-card .msg { min-height: 24px; margin-top: 8px; font-weight: 800; }
+
+  /* A new kind for the book: a big card with confetti, over the right side. */
+  .found { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; padding: 12px; background: rgba(255, 248, 236, .9); border-radius: 18px; }
+  .found-card { position: relative; width: min(360px, 100%); text-align: center; background: var(--paper); border-radius: 24px; padding: 18px 20px 20px; box-shadow: 0 14px 40px rgba(80, 40, 60, .25), 0 0 0 4px #ffc3dc; animation: rise .35s cubic-bezier(.2, .9, .3, 1.3); }
+  .found-card .e { font-size: 96px; line-height: 1.1; animation: hop .6s ease 2; }
+  @keyframes hop { 40% { transform: translateY(-18px) scale(1.06); } }
+  .found-card h2 { margin: 4px 0; font-size: 26px; font-weight: 900; color: var(--pink-deep); }
+  .found-card p { margin: 0 0 14px; font-size: 16px; color: var(--soft); }
+  .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 18px; }
+  .confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: fall 1.8s linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+
+  .toasts { position: fixed; z-index: 20; left: 22px; bottom: 74px; display: grid; gap: 8px; width: min(340px, 40vw); pointer-events: none; }
+  .toast { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; align-items: center; padding: 9px 12px 9px 9px; border-radius: 16px; background: var(--paper); border: 2px solid var(--line-2); box-shadow: 0 10px 26px rgba(60, 40, 20, .2); animation: slide .35s cubic-bezier(.2, 1.3, .4, 1); transition: opacity .4s; }
+  .toast.out { opacity: 0; }
+  .toast .ico { font-size: 28px; text-align: center; }
+  .toast b { display: block; font-size: 16px; }
+  .toast small { display: block; color: var(--soft); font-size: 15px; }
+  @keyframes slide { from { transform: translateX(-40px); opacity: 0; } }
+
+  /* Calm (Pixel Pals' 😌 Calm): nothing bobs, hops or slides. */
+  .calm *, .calm *::before { animation: none !important; transition: none !important; }
+
+  /* 1024 × 600 and other small screens: a little tighter, never smaller than 15 px. */
+  @media (max-width: 1180px), (max-height: 640px) {
+    :root { --code-size: 15px; --code-line: 1.45; }
+    .app { gap: 8px; padding: 8px; }
+    .daybar { gap: 8px; padding: 4px 8px; min-height: 46px; }
+    .energy { flex-basis: 170px; min-width: 130px; }
+    .code-tabs button { padding: 4px 9px; }
+    .job { padding: 6px 10px; }
+    .job-top b { font-size: 17px; }
+    .job p { font-size: 15px; }
+    .try pre { font-size: 15px; }
+    .go { min-height: 44px; font-size: 18px; }
+    .panel-buttons button { min-height: 44px; }
+    .panel-buttons button i { font-size: 18px; }
+  }
+  @media (max-height: 640px) {
+    .right { gap: 6px; }
+    .job { max-height: 38vh; }
+    .note { max-height: 18vh; min-height: 40px; padding: 5px 10px; }
+  }
+  @media (max-width: 1100px) { .next-up i { display: none; } }
+</style>
+</head>
+<body>
+<div class="gate" id="gate" hidden><div class="gate-card"><div class="big" aria-hidden="true">🐾</div><h1>Creature Ranch</h1><p id="gateSay">Loading your ranch…</p></div></div>
+
+<div class="app" id="app" hidden>
+  <section class="left" aria-label="Your ranch">
+    <div class="field" id="field">
+      <canvas id="ranch" aria-label="Your ranch, seen from above. Tap a creature to give it a name."></canvas>
+      <div class="place-bar" id="placeBar" hidden><span id="placeSay"></span><button class="soft" id="placeCancel">✕ Cancel</button></div>
+      <div class="caption" id="caption" role="status" hidden></div>
+      <div class="field-tools"><button class="soft" id="speedButton" title="How fast the day plays"></button></div>
+    </div>
+    <div class="daybar">
+      <span class="day" id="dayLabel">Day 1</span>
+      <div class="energy" id="energy" title="⚡ Energy: each thing your pal does uses 1. The day ends when it runs out."><span aria-hidden="true">⚡</span><i><b id="energyFill"></b></i><span id="energyText"></span></div>
+      <span class="clovers" id="clovers" title="🍀 Clovers: spend them in the 🛒 Shop">🍀 0</span>
+      <button class="next-up" id="nextUp" hidden></button>
+    </div>
+  </section>
+
+  <section class="right" id="right" aria-label="Your code">
+    <nav class="panel-buttons" aria-label="Ranch panels">
+      <button data-ranch-panel="book" title="📖 The creature book: every kind you have found"><i aria-hidden="true">📖</i>Book</button>
+      <button data-ranch-panel="shop" title="🛒 Spend your clovers"><i aria-hidden="true">🛒</i>Shop<span class="pip" id="shopPip" hidden></span></button>
+      <button data-ranch-panel="bag" title="🎒 What your pal dug up, and today's prices"><i aria-hidden="true">🎒</i>Bag</button>
+      <button data-ranch-panel="goals" title="🏅 Goals, each with a prize"><i aria-hidden="true">🏅</i>Goals</button>
+      <button data-ranch-panel="visit" title="👀 Look at a friend's ranch and code"><i aria-hidden="true">👀</i>Visit</button>
+      <button data-ranch-panel="words" title="❓ Every word your pal knows. Press one to put it in your code."><i aria-hidden="true">❓</i>Words</button>
+    </nav>
+    <div class="job" id="job"></div>
+    <div class="code-box" id="codeBox">
+      <div class="code-tabs" role="tablist" aria-label="Which code">
+        <button data-ranch-tab="pal" class="on" role="tab" title="The code your pal runs every day">🧍 My pal</button>
+        <button data-ranch-tab="rules" role="tab" title="Rules your creatures run themselves">🐾 Creature rules</button>
+        <span class="lines" id="lineCount" title="How many lines your pal remembers. More 🧠 memory is in the 🛒 Shop."></span>
+      </div>
+      <div class="editor" id="editor">
+        <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+        <div class="line-bar" id="lineBar" hidden></div>
+        <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Your code" placeholder="Type your code here"></textarea>
+        <div class="rules-locked" id="rulesLocked" hidden></div>
+      </div>
+    </div>
+    <div class="run-row"><button class="go" id="runButton" title="Run your code as one ranch day (Ctrl + Enter)">▶ Run the day</button></div>
+    <div class="note" id="note" aria-live="polite"></div>
+
+    <div class="sheet" id="sheet" role="dialog" aria-labelledby="sheetTitle" hidden>
+      <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="soft" id="sheetClose">✕ Close</button></div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
+    <div class="found" id="found" role="dialog" aria-labelledby="foundTitle" hidden>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+      <div class="found-card"><div class="e" id="foundEmoji"></div><h2 id="foundTitle"></h2><p id="foundSay"></p><button class="go" id="foundOk">Hooray!</button></div>
+    </div>
+  </section>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="/pixel/ranch.js"></script>
+</body>
+</html>

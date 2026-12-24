@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick a game</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 24px; padding: 24px;
+    background: #1b1530; color: #fff; font-family: system-ui, "Segoe UI", Roboto, sans-serif; text-align: center; }
+  h1 { margin: 0; font-size: 34px; }
+  main { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
+  a { display: block; width: 300px; padding: 28px 22px; border-radius: 18px; color: #1b1530; text-decoration: none; }
+  a:hover, a:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+  a span { display: block; font-size: 60px; }
+  a b { display: block; margin: 8px 0; font-size: 24px; }
+  .pals { background: #ffd93b; }
+  .planet { background: #ffb38a; }
+</style>
+<h1>Pick a game</h1>
+<main>
+  <a class="pals" href="/pixel"><span>🎨</span><b>Pixel Pals</b>Draw a pal and bring it to life with code.</a>
+  <a class="planet" href="/planet"><span>🪐</span><b>Strange Planet</b>Drive a rover and work out each zone's secret rule.</a>
+</main>
+</html>

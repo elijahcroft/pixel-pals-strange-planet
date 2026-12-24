@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strange Planet — Class Expedition</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🪐</text></svg>">
+<style>
+  /* For the projector: whoever just ran takes the stage, big; the rest of
+     the crew sits beside it with their maps and code; the class's stars
+     fill one meter at the top. One screen, no scrolling, readable from the
+     back of the room. */
+  :root {
+    color-scheme: dark;
+    --sky: #120f24; --dusk: #1b1734; --panel: #231d42; --panel-2: #2d2654; --edge: #3d3470;
+    --bone: #f4eee2; --haze: #a99fca; --dim: #6c6394;
+    --mint: #8cf2c6; --amber: #ffb547; --gold: #ffd36b; --coral: #ff7a6b; --violet: #b9a3ff;
+    --ui: system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    --mono: ui-monospace, "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    --gap: clamp(12px, 1.4vw, 24px);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; overflow: hidden; background: radial-gradient(ellipse 80% 60% at 75% -10%, #35255c, transparent 70%), var(--sky); color: var(--bone); font: 18px/1.4 var(--ui); }
+  .app { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--gap); padding: var(--gap) calc(var(--gap) * 1.4); }
+
+  /* ---- Header: name, where to join, the class meter ---- */
+  header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: calc(var(--gap) * 1.6); }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand .orb { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; background: radial-gradient(circle at 35% 30%, #4c3c86, #221b40); box-shadow: inset 0 0 0 1px var(--edge); }
+  .brand h1 { margin: 0; font-size: clamp(24px, 2.2vw, 38px); font-weight: 850; letter-spacing: -.035em; line-height: 1; }
+  .brand p { margin: 5px 0 0; color: var(--haze); font-size: clamp(14px, 1vw, 17px); }
+  .brand p b { color: var(--gold); font: 700 1.05em var(--mono); }
+  .meter-box { min-width: 0; }
+  .meter-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: clamp(13px, .95vw, 16px); color: var(--haze); white-space: nowrap; overflow: hidden; }
+  .meter-label b { color: var(--bone); font-weight: 650; }
+  .meter { position: relative; height: 14px; border-radius: 7px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
+  .fill { position: absolute; inset: 0 auto 0 0; border-radius: 7px; background: linear-gradient(90deg, #ffb547, #ff8a7a 55%, #b9a3ff); transition: width 1s cubic-bezier(.2,.8,.2,1); }
+  .total { text-align: right; line-height: 1; }
+  .total b { font: 850 clamp(34px, 3.2vw, 56px)/1 var(--ui); color: var(--gold); letter-spacing: -.03em; }
+  .total small { display: block; margin-top: 4px; color: var(--haze); font-size: 14px; }
+
+  /* ---- Main: the stage and the crew ---- */
+  main { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 25vw, 460px); gap: var(--gap); }
+  .stage { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); padding: var(--gap); border-radius: 28px; background: linear-gradient(165deg, rgba(45,38,84,.92), rgba(27,23,52,.92)); box-shadow: 0 24px 70px rgba(0,0,0,.4), inset 0 0 0 1px var(--edge); transition: box-shadow .4s; }
+  /* Before anyone has run or typed: just the welcome, full size. */
+  .stage.bare { grid-template-rows: minmax(0, 1fr); }
+  .stage.bare .view { grid-template-columns: 1fr; }
+  .stage.bare .code { display: none; }
+  .stage.win { box-shadow: 0 24px 70px rgba(0,0,0,.4), inset 0 0 0 3px var(--mint), 0 0 60px rgba(140,242,198,.18); }
+  .stage.miss { box-shadow: 0 24px 70px rgba(0,0,0,.4), inset 0 0 0 3px rgba(255,181,71,.7); }
+  .who { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--gap) * 1.1); }
+  .who canvas { width: clamp(72px, 6.5vw, 116px); height: clamp(72px, 6.5vw, 116px); border-radius: 26px; background: radial-gradient(circle at 50% 40%, #4a3d86, #211b3e); box-shadow: inset 0 0 0 2px var(--edge); }
+  .who.enter canvas { animation: pop .6s cubic-bezier(.2,1.6,.4,1); }
+  .who.enter .who-text { animation: slide .5s cubic-bezier(.2,.9,.3,1); }
+  @keyframes pop { from { transform: scale(.4) rotate(-20deg); } }
+  @keyframes slide { from { transform: translateX(-30px); opacity: 0; } }
+  .label { display: inline-flex; align-items: center; gap: 9px; font: 800 clamp(12px, .85vw, 15px) var(--ui); letter-spacing: .16em; color: var(--mint); text-transform: uppercase; }
+  .label i { width: 11px; height: 11px; border-radius: 50%; background: currentColor; animation: beat 1.3s infinite; }
+  .label.still i { animation: none; }
+  .label.done { color: var(--haze); }
+  @keyframes beat { 0% { box-shadow: 0 0 0 0 currentColor; } 70%, 100% { box-shadow: 0 0 0 12px transparent; } }
+  .who h2 { margin: 6px 0 0; font-size: clamp(40px, 4.6vw, 88px); font-weight: 900; letter-spacing: -.045em; line-height: .95; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who h2 .worn { font-size: .55em; margin-left: 10px; vertical-align: middle; }
+  .who p { margin: 8px 0 0; color: var(--haze); font-size: clamp(17px, 1.4vw, 26px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who p b { color: var(--gold); font-family: var(--mono); margin-right: 8px; }
+  .result { text-align: right; }
+  .stars { font-size: clamp(40px, 4vw, 72px); letter-spacing: 6px; color: #3d3470; white-space: nowrap; line-height: 1; }
+  .stars i { font-style: normal; color: var(--gold); text-shadow: 0 0 22px rgba(255,211,107,.85); display: inline-block; animation: star-in .55s cubic-bezier(.2,1.6,.4,1) both; }
+  .stars i:nth-child(2) { animation-delay: .18s; } .stars i:nth-child(3) { animation-delay: .36s; }
+  @keyframes star-in { from { transform: scale(0) rotate(-120deg); } }
+  .notes { margin-top: 8px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .notes span { padding: 4px 12px; border-radius: 99px; background: rgba(255,211,107,.14); color: var(--gold); font-weight: 700; font-size: clamp(14px, 1vw, 18px); }
+
+  /* The code column is only as wide as the code (up to a cap): the map gets the rest. */
+  .view { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) fit-content(clamp(260px, 24vw, 440px)); gap: var(--gap); }
+  .screen { position: relative; min-height: 0; border-radius: 20px; overflow: hidden; background: #0c0a19; box-shadow: inset 0 0 0 1px var(--edge); }
+  .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .screen.shake { animation: shake .45s; }
+  @keyframes shake { 20% { transform: translate(-8px, 3px); } 40% { transform: translate(6px, -4px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px, -1px); } }
+  .tick { position: absolute; left: 14px; top: 14px; padding: 5px 12px; border-radius: 10px; background: rgba(18,15,36,.82); font: 700 15px var(--mono); color: var(--haze); }
+  .stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.4) rotate(-8deg); opacity: 0; padding: .35em .8em; border-radius: 22px; font: 900 clamp(30px, 3.6vw, 66px)/1 var(--ui); letter-spacing: -.02em; white-space: nowrap; pointer-events: none; transition: transform .5s cubic-bezier(.2,1.6,.4,1), opacity .25s; }
+  .stamp.show { transform: translate(-50%, -50%) scale(1) rotate(-4deg); opacity: 1; }
+  .stamp.win { color: #0f2620; background: var(--mint); box-shadow: 0 0 0 8px rgba(140,242,198,.25), 0 24px 60px rgba(0,0,0,.5); }
+  .stamp.miss { color: #2b1500; background: var(--amber); box-shadow: 0 0 0 8px rgba(255,181,71,.25), 0 24px 60px rgba(0,0,0,.5); }
+  .stamp small { display: block; margin-top: .3em; font-size: .38em; font-weight: 700; letter-spacing: 0; text-align: center; }
+  .code { min-height: 0; min-width: 220px; display: grid; grid-template-rows: auto minmax(0, 1fr); border-radius: 20px; background: #0c0a19; box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
+  .code-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--edge); color: var(--haze); font: 600 15px var(--mono); }
+  .code-head b { color: var(--bone); }
+  .code pre { margin: 0; padding: 14px 16px 16px; overflow: hidden; font: var(--code-size, 22px)/1.5 var(--mono); color: var(--bone); white-space: pre; counter-reset: ln;
+    -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }
+  .code pre span { display: block; }
+  .code pre span::before { counter-increment: ln; content: counter(ln); display: inline-block; width: 1.6em; margin-right: .7em; text-align: right; color: var(--dim); }
+  .code pre i { font-style: normal; }
+  .code pre .kw { color: #ff9ad5; } .code pre .fn { color: var(--mint); } .code pre .str { color: #ffcf8a; } .code pre .num { color: var(--violet); } .code pre .com { color: var(--dim); }
+  .code pre.empty { color: var(--dim); }
+  .code pre span.now { background: rgba(140,242,198,.16); border-radius: 6px; box-shadow: inset 3px 0 0 var(--mint); }
+  .code pre.empty span::before { content: none; }
+  .splash { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; }
+  .splash h3 { margin: 0 0 10px; font-size: clamp(30px, 3vw, 56px); font-weight: 850; letter-spacing: -.03em; }
+  .splash p { margin: 0; color: var(--haze); font-size: clamp(18px, 1.5vw, 26px); }
+  .splash p b { color: var(--gold); font-family: var(--mono); }
+
+  /* ---- The crew beside the stage ---- */
+  .crew { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+  .crew h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; font-size: clamp(16px, 1.1vw, 20px); color: var(--haze); font-weight: 650; }
+  .crew h3 small { font-size: .8em; }
+  .ships { min-height: 0; display: grid; gap: 12px; grid-auto-rows: minmax(0, 1fr); overflow: hidden; }
+  .ship { position: relative; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 12px; border-radius: 18px; background: var(--dusk); box-shadow: inset 0 0 0 1px var(--edge); transition: box-shadow .3s, background .3s; overflow: hidden; }
+  .ship.f-rare { box-shadow: inset 0 0 0 2px #5ab8ff; }
+  .ship.f-epic { box-shadow: inset 0 0 0 2px #c46bff; }
+  .ship.f-legendary { box-shadow: inset 0 0 0 2px #ffb547; }
+  .ship.on-stage { background: #2b2452; box-shadow: inset 0 0 0 3px var(--violet); }
+  .ship.on-stage::after { content: "ON STAGE"; position: absolute; top: 12px; right: 12px; padding: 2px 9px; border-radius: 99px; background: var(--violet); color: #1d1240; font: 800 11px/18px var(--ui); letter-spacing: .08em; }
+  .ship.flash { animation: flash 2.2s ease-out; }
+  @keyframes flash { 0% { background: #2f5a4c; } }
+  .ship-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .ship-top canvas { width: 46px; height: 46px; flex: none; border-radius: 13px; background: radial-gradient(circle at 50% 40%, #463a80, #211b3e); }
+  .ship-top > div { min-width: 0; }
+  .ship-top b { display: block; font-size: clamp(17px, 1.2vw, 22px); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ship.on-stage .ship-top b { padding-right: 80px; }
+  .ship-top .sub { display: block; color: var(--haze); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ship-top .sub em { font-style: normal; color: var(--gold); font-family: var(--mono); margin-right: 6px; }
+  .ship-top .state { color: var(--violet); }
+  .ship-top .state.ok { color: var(--mint); }
+  .ship-body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 10px; }
+  .ship-body canvas { width: 100%; height: 100%; min-height: 0; border-radius: 10px; background: #0c0a19; }
+  .ship-body pre { margin: 0; min-height: 0; overflow: hidden; padding: 8px 10px; border-radius: 10px; background: #0c0a19; font: 12.5px/1.45 var(--mono); color: var(--gold); white-space: pre;
+    -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+  .ship-body pre.empty { color: var(--dim); }
+  /* A big class: just name, level and state, sized so that everyone fits. */
+  .ships.compact { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); grid-auto-rows: var(--row, 88px); align-content: start; gap: var(--ship-gap, 10px); }
+  .ships.compact .ship { grid-template-rows: auto; align-items: center; padding: 0 10px; }
+  .ships.compact .ship-body { display: none; }
+  .ships.compact .ship-top canvas { width: 36px; height: 36px; }
+  .ships.compact .ship-top b { font-size: 16px; padding-right: 0; }
+  .ships.compact .ship.on-stage::after { display: none; }
+  .ship .mark { display: none; }
+  /* Tighter still: the state becomes one mark beside the name. */
+  .ships.tight .state { display: none; }
+  .ships.tight .ship-top > div { position: relative; flex: 1; }
+  .ships.tight .mark { display: block; position: absolute; right: 0; bottom: 0; font-size: 13px; line-height: 1; color: var(--violet); }
+  .ships.tight .mark.ok { color: var(--mint); }
+  .ships.tight .ship-top .sub { padding-right: 16px; font-size: 13px; }
+  /* A very big class: one line each, and in three columns only if it must be. */
+  .ships.strip .ship { padding: 0 8px; border-radius: 10px; }
+  .ships.strip .ship-top { gap: 7px; }
+  .ships.strip .ship-top canvas { width: 26px; height: 26px; border-radius: 8px; }
+  .ships.strip .ship-top > div { display: flex; align-items: center; gap: 6px; }
+  .ships.strip .ship-top b { flex: 1; min-width: 0; font-size: 15px; }
+  .ships.strip .ship-top .sub { flex: none; padding-right: 18px; }
+  .ships.strip .ship-top .sub em { margin-right: 0; }
+  .ships.strip .ship-top .sub span { display: none; }
+  .ships.strip .mark { top: 50%; bottom: auto; transform: translateY(-50%); }
+  .ships.tiny .ship-top .sub { display: none; }
+  .ships.tiny .ship-top b { padding-right: 16px; font-size: 14px; }
+  .empty-crew { color: var(--haze); font-size: 17px; padding: 20px 4px; }
+
+  /* ---- Footer: the class's moments ---- */
+  .challenge { padding: 8px 16px; border-radius: 14px; background: var(--gold, #ffd36b); color: #33280a; font-weight: 800; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  footer { display: flex; align-items: center; gap: 14px; min-width: 0; height: 44px; padding: 0 16px; border-radius: 14px; background: rgba(27,23,52,.85); box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
+  footer > b { flex: none; font: 800 12px var(--ui); letter-spacing: .14em; color: var(--haze); }
+  .moments { display: flex; gap: 28px; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .moment { font-size: clamp(15px, 1vw, 18px); }
+  .moment time { margin-left: 8px; color: var(--dim); font-size: .85em; }
+  .moment.fresh { color: var(--mint); }
+
+  /* ---- Overlays the teacher or the class sets off ---- */
+  .unlock { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 5; display: grid; gap: 12px; text-align: center; padding: 40px 64px; border-radius: 30px; background: rgba(27,21,52,.97); box-shadow: 0 30px 90px rgba(0,0,0,.65), inset 0 0 0 3px var(--gold); }
+  .unlock b { font-size: clamp(44px, 5vw, 80px); color: var(--gold); }
+  .unlock span { font-size: clamp(22px, 2vw, 34px); max-width: 900px; }
+  .spot { position: fixed; inset: 4vh 5vw; z-index: 4; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 16px; padding: 32px 42px; border-radius: 30px; background: rgba(27,21,52,.98); box-shadow: 0 30px 90px rgba(0,0,0,.65), inset 0 0 0 2px var(--violet); }
+  .spot h2 { margin: 0; font-size: clamp(26px, 2.6vw, 44px); }
+  .spot pre { margin: 0; min-height: 0; overflow: auto; padding: 24px 28px; border-radius: 18px; background: #0c0a19; color: var(--gold); font: clamp(22px, 2.3vw, 38px)/1.5 var(--mono); white-space: pre-wrap; }
+  .spot p { margin: 0; color: var(--haze); font-size: clamp(18px, 1.7vw, 28px); }
+
+  /* ---- Whatever the teacher has opened fills the board by itself ---- */
+  main { position: relative; }
+  .room { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; border: 0; border-radius: 28px; background: #120f24; box-shadow: inset 0 0 0 1px var(--edge); }
+  main.roomy .stage, main.roomy .crew { visibility: hidden; }
+  .room-tip { flex: none; margin-left: auto; color: var(--haze); font-size: 14px; }
+
+  /* ---- The teacher's messages ---- */
+  .clock { padding: 6px 16px; border-radius: 14px; background: var(--panel-2); box-shadow: inset 0 0 0 2px var(--amber); color: var(--amber); font: 800 clamp(24px, 2.2vw, 38px)/1.1 var(--mono); white-space: nowrap; }
+  .clock.last { background: var(--coral); box-shadow: none; color: #2b0d09; animation: nudge 1s infinite; }
+  @keyframes nudge { 50% { transform: scale(1.06); } }
+  .notice { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; align-content: center; gap: 14px; padding: 5vh 6vw; text-align: center; background: rgba(12,9,26,.94); }
+  .notice i { font-style: normal; font-size: clamp(90px, 15vw, 260px); line-height: 1.1; animation: nudge 1.6s infinite; }
+  .notice b { font-size: clamp(44px, 6.4vw, 120px); font-weight: 900; letter-spacing: -.03em; line-height: 1; }
+  .notice p { margin: 0; color: var(--haze); font-size: clamp(22px, 2.6vw, 46px); }
+  .notice ul { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 2vw, 34px); margin: 18px 0 0; padding: 0; list-style: none; }
+  .notice li { min-width: clamp(130px, 13vw, 230px); padding: 16px 20px; border-radius: 22px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); color: var(--haze); font-size: clamp(16px, 1.4vw, 24px); }
+  .notice li strong { display: block; color: var(--gold); font-size: clamp(40px, 4.6vw, 84px); line-height: 1.05; }
+
+  /* ---- Nothing running: where the whole crew has got to ---- */
+  .stage { position: relative; }
+  .trek { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); padding: var(--gap) calc(var(--gap) * 1.2); border-radius: 28px; background: linear-gradient(165deg, #2a2350, #181430); animation: fade .6s; }
+  @keyframes fade { from { opacity: 0; } }
+  .trek h2 { margin: 0; font-size: clamp(26px, 2.5vw, 46px); font-weight: 850; letter-spacing: -.03em; }
+  .trek h2 small { margin-left: 12px; color: var(--haze); font-size: .5em; font-weight: 600; letter-spacing: 0; }
+  .road { position: relative; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+  .road svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .road path { fill: none; stroke: var(--edge); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 14; }
+  .camp { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); justify-items: center; align-content: start; gap: 3px; text-align: center; }
+  .camp > i { width: clamp(38px, 3.2vw, 58px); height: clamp(38px, 3.2vw, 58px); display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: clamp(20px, 1.8vw, 32px); background: var(--panel); box-shadow: inset 0 0 0 2px var(--edge); }
+  .camp.full > i { background: var(--panel-2); box-shadow: inset 0 0 0 3px var(--gold), 0 0 22px rgba(255,211,107,.25); }
+  .camp b { max-width: 100%; color: var(--dim); font-size: clamp(12px, .85vw, 15px); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .camp.full b { color: var(--bone); }
+  .tents { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 2px; max-width: 100%; overflow: hidden; }
+  .tents canvas { width: var(--tent, 30px); height: var(--tent, 30px); }
+  .tents span { align-self: center; padding: 0 5px; color: var(--gold); font-size: 14px; font-weight: 800; }
+
+  /* ---- Between runs: the kids typing right now, their code as it grows ---- */
+  .typing { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); padding: var(--gap) calc(var(--gap) * 1.2); border-radius: 28px; background: linear-gradient(165deg, #2a2350, #181430); animation: fade .6s; }
+  .typing h2 { margin: 0; font-size: clamp(26px, 2.5vw, 46px); font-weight: 850; letter-spacing: -.03em; }
+  .typing h2 small { margin-left: 12px; color: var(--haze); font-size: .5em; font-weight: 600; letter-spacing: 0; }
+  .desks { min-height: 0; display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .desks.all { grid-template-columns: minmax(0, 1fr); }
+  /* The big ones: one, a row of two or three, two by two, or two stacked beside the squares. */
+  .bigs { min-height: 0; display: grid; gap: var(--gap); grid-template-columns: repeat(var(--big-cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--big-rows, 1), minmax(0, 1fr)); }
+  /* Squares all one size, two across: a few typing just fill the first places. */
+  .squares { min-height: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--sq-rows, 4), minmax(0, 1fr)); }
+  .desk { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 14px; border-radius: 20px; background: var(--dusk); box-shadow: inset 0 0 0 1px var(--edge); }
+  .desk.busy { box-shadow: inset 0 0 0 3px var(--violet); }
+  .desk.fresh { animation: flash 1.4s ease-out; }
+  .desk-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .desk-top canvas { width: 52px; height: 52px; flex: none; border-radius: 15px; background: radial-gradient(circle at 50% 40%, #463a80, #211b3e); }
+  .desk-top div { flex: 1; min-width: 0; }
+  .desk-top b { display: block; font-size: clamp(20px, 1.6vw, 30px); font-weight: 850; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .desk-top div span { display: block; color: var(--haze); font-size: clamp(14px, 1vw, 18px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .desk-top em { font-style: normal; color: var(--gold); font-family: var(--mono); margin-right: 6px; }
+  .desk-top .doing { flex: none; color: var(--haze); font-weight: 700; font-size: clamp(14px, 1.1vw, 20px); }
+  .desk.busy .doing { color: var(--violet); }
+  /* A big one: the code only as big as it is, above the map or beside it; the map gets the rest. */
+  .desk-body { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .desk.star.stack .desk-body { grid-template-rows: fit-content(50%) minmax(0, 1fr); }
+  .desk.star.side .desk-body { grid-template-columns: fit-content(45%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .desk.star pre { min-width: 9em; min-height: calc(3 * 1.45em + 20px); }
+  .desk.star.side pre { align-self: start; max-height: 100%; }
+  .desk-body canvas { width: 100%; height: 100%; min-height: 0; border-radius: 12px; background: #0c0a19; }
+  .desk.star pre { --desk-code: clamp(16px, 1.15vw, 22px); }
+  .desks.solo .desk.star pre { --desk-code: clamp(20px, 1.4vw, 26px); }
+  /* A square: name and code, small. */
+  .desk.small { gap: 6px; padding: 10px; border-radius: 14px; }
+  .desk.small .desk-top { gap: 8px; }
+  .desk.small .desk-top canvas { width: 36px; height: 36px; border-radius: 10px; }
+  .desk.small .desk-top b { font-size: clamp(15px, 1vw, 19px); }
+  .desk.small .desk-top div span { font-size: 12px; }
+  .desk.small .doing { font-size: clamp(11px, .7vw, 14px); }
+  .desk.small .desk-body { grid-template-rows: minmax(0, 1fr); }
+  .desk.small pre { --desk-code: clamp(12px, .78vw, 15px); padding: 6px 9px; border-radius: 9px; }
+  .desk pre { margin: 0; min-height: 0; overflow: hidden; padding: 10px 12px; border-radius: 12px; background: #0c0a19; font: var(--desk-code, 20px)/1.45 var(--mono); color: var(--bone); white-space: pre; }
+  .desk pre span { display: block; }
+  .desk pre i { font-style: normal; }
+  .desk pre .kw { color: #ff9ad5; } .desk pre .fn { color: var(--mint); } .desk pre .str { color: #ffcf8a; } .desk pre .num { color: var(--violet); } .desk pre .com { color: var(--dim); }
+  .caret { display: inline-block; width: .55em; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: var(--mint); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---- The spinner ---- */
+  .spin { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; align-content: center; gap: 10px; text-align: center; background: rgba(12,9,26,.95); }
+  .spin canvas { width: clamp(220px, 34vh, 420px); height: clamp(220px, 34vh, 420px); border-radius: 44px; background: radial-gradient(circle at 50% 40%, #4a3d86, #211b3e); box-shadow: inset 0 0 0 3px var(--edge); }
+  .spin b { font-size: clamp(50px, 8vw, 140px); font-weight: 900; letter-spacing: -.04em; line-height: 1.05; }
+  .spin p { margin: 0; color: var(--haze); font-size: clamp(22px, 2.4vw, 42px); }
+  .spin.landed canvas { box-shadow: inset 0 0 0 5px var(--gold), 0 0 70px rgba(255,211,107,.45); animation: pop .6s cubic-bezier(.2,1.6,.4,1); }
+  .spin.landed b { color: var(--gold); }
+
+  .ship.landed { animation: land .7s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes land { from { transform: translateY(-34px) scale(.7); opacity: 0; } }
+
+  .sky { position: fixed; inset: 0; z-index: 7; width: 100%; height: 100%; pointer-events: none; }
+
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .crew { display: none; } .view { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 30%; } }
+  /* A short projector: each crew card is one row, its map beside the name. */
+  @media (max-height: 820px) {
+    .code pre { --code-size: 18px !important; }
+    .ships:not(.compact) .ship { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 40%; align-items: center; }
+    .ships:not(.compact) .ship-body { grid-template-columns: 1fr; height: 100%; }
+    .ship-body pre { display: none; }
+    .ship.on-stage::after { display: none; }
+    .ship.on-stage .ship-top b { padding-right: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div class="orb" aria-hidden="true">🪐</div><div><h1>Class Expedition</h1><p>Join at <b id="address">…</b></p></div></div>
+    <div class="meter-box"><div class="meter-label"><span id="meterFrom"></span><span id="meterNext"></span></div><div class="meter"><div class="fill" id="fill"></div></div></div>
+    <div class="clock" id="clock" hidden></div>
+    <div class="total"><b><span id="count">0</span> ★</b><small id="totalNote">earned together</small></div>
+  </header>
+  <main>
+    <section class="stage bare" id="stage" aria-live="polite">
+      <div class="who" id="who" hidden>
+        <canvas id="avatar"></canvas>
+        <div class="who-text" style="min-width:0"><span class="label" id="label"><i></i><span id="labelText"></span></span><h2 id="name"></h2><p id="where"></p></div>
+        <div class="result" id="result"></div>
+      </div>
+      <div class="view">
+        <div class="screen" id="screen">
+          <canvas id="map"></canvas>
+          <canvas id="farmYard" hidden></canvas>
+          <span class="tick" id="tick" hidden></span>
+          <div class="stamp" id="stamp"></div>
+          <div class="splash" id="splash"><div><h3>🛰 Ready for launch</h3><p>Go to <b id="splashAddress">…</b> and type your name.<br>Every run plays here, big.</p></div></div>
+        </div>
+        <div class="code"><div class="code-head"><b id="file">rover.py</b><span id="lines"></span></div><pre id="code" class="empty">No code yet.</pre></div>
+      </div>
+      <div class="trek" id="trek" hidden><h2>🗺 The expedition <small id="trekNote"></small></h2><div class="road" id="road"></div></div>
+      <div class="typing" id="typing" hidden><h2>✎ Coding now <small id="typingNote"></small></h2><div class="desks" id="desks"></div></div>
+    </section>
+    <aside class="crew">
+      <h3>The crew <small id="crewCount"></small></h3>
+      <div class="ships" id="ships"></div>
+    </aside>
+    <iframe class="room" id="room" title="What the class is doing together" hidden></iframe>
+  </main>
+  <div class="challenge" id="challenge" hidden></div>
+  <footer><b>JUST NOW</b><div class="moments" id="moments"></div><span class="room-tip" id="roomTip" hidden>Esc: back to the expedition</span></footer>
+</div>
+<div class="unlock" id="unlock" hidden><b>🎉 Class unlock!</b><span id="unlockText"></span></div>
+<div class="spin" id="spin" hidden><p>🎲 Spinning…</p><canvas id="spinRover"></canvas><b id="spinName"></b></div>
+<canvas class="sky" id="sky" hidden></canvas>
+<div class="notice" id="notice" hidden><i id="noticeIcon"></i><b id="noticeTitle"></b><p id="noticeText"></p><ul id="noticeDay" hidden></ul></div>
+<div class="spot" id="spot" hidden><h2 id="spotTitle"></h2><pre id="spotCode"></pre><p>What does each line do? What would you change?</p></div>
+<script>const CALM = true;   // pets and glows stay still; the replay still drives</script>
+<script src="/planet/render.js"></script>
+<script src="/planet/map.js"></script>
+<script src="/planet/replay.js"></script>
+<script src="/planet/farm/yard.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function esc(v) { return String(v).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch])); }
+function ago(at) {
+  const s = Math.max(0, Date.now() / 1000 - at);
+  return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : `${Math.floor(s / 3600)} h ago`;
+}
+function plural(n, word) { return `${n} ${word}${n === 1 ? "" : "s"}`; }
+function tag(site) { return site === "7" ? "🪐" : site.toUpperCase(); }
+function siteName(site, name) { return site === "7" ? "Uncharted" : name; }
+// How a run ended, said kindly: the projector never shows the game's error text.
+const ENDS = {fell: "fell in a crater", battery: "ran out of battery", ticks: "ran out of time",
+              stopped: "stopped short", wrong: "reported a different number", error: "hit a bug in the code",
+              spooked: "got spooked 👻"};
+
+// A line of Python, coloured like the student's editor.
+const KEYWORDS = new Set(["for", "in", "range", "while", "if", "elif", "else", "def", "not", "and", "or", "True", "False", "return"]);
+function paint(line) {
+  const hash = line.indexOf("#"), body = hash >= 0 && !/["']/.test(line.slice(0, hash)) ? line.slice(0, hash) : line;
+  const html = body.split(/("[^"]*"|'[^']*'|\b\d+\b|\b[A-Za-z_]\w*\b)/).map(part => {
+    if (!part) return "";
+    if (/^["']/.test(part)) return `<i class="str">${esc(part)}</i>`;
+    if (/^\d+$/.test(part)) return `<i class="num">${esc(part)}</i>`;
+    if (KEYWORDS.has(part)) return `<i class="kw">${esc(part)}</i>`;
+    if (/^[A-Za-z_]\w*$/.test(part)) return `<i class="fn">${esc(part)}</i>`;
+    return esc(part);
+  }).join("");
+  return html + (body !== line ? `<i class="com">${esc(line.slice(hash))}</i>` : "");
+}
+function showCode(code, key) {
+  const text = (code || "").replace(/\s+$/, ""), lines = text ? text.split("\n") : [];
+  $("file").textContent = key ? `site_${key}.py` : "rover.py";
+  $("lines").textContent = lines.length ? plural(lines.length, "line") : "";
+  $("code").classList.toggle("empty", !lines.length);
+  $("code").style.setProperty("--code-size", lines.length > 16 ? "16px" : lines.length > 11 ? "19px" : "23px");
+  $("code").innerHTML = lines.length ? lines.map(l => `<span>${paint(l) || " "}</span>`).join("") : "No code yet.";
+}
+
+// ---- The stage --------------------------------------------------------------------------
+// Every run anyone transmits plays here, one after another. Between runs, it
+// keeps the last one up; before the first, it follows whoever is coding.
+const stage = replayStage($("screen"), $("map"));
+stage.queue = []; stage.lastN = null; stage.until = 0; stage.who = null; stage.again = null;
+stage.onFinish = run => {
+  const win = run.reached;
+  $("stage").classList.add(win ? "win" : "miss");
+  // Only a run just sent gets a stamp, and only for a moment: a win then plays once more.
+  if (!run.replay) {
+    $("stamp").innerHTML = win ? (run.cleared ? `🗺 ${esc(run.cleared)} cleared!` : `🎉 ${esc(run.name)} did it!`)
+      : `Not yet!<small>The rover ${esc(ENDS[run.end] || "stopped")} · try again!</small>`;
+    $("stamp").className = `stamp ${win ? "win" : "miss"}`;
+    requestAnimationFrame(() => $("stamp").classList.add("show"));
+    if (win) stage.again = run;
+  }
+  if (win) {
+    const notes = run.replay ? [] : [run.new_stars ? `+${run.new_stars} ★` : "", run.first_try ? "🎯 First try" : "",
+                   run.record ? "🏆 Class record" : ""].filter(Boolean);
+    $("result").innerHTML = `<div class="stars">${run.stars.map(s => s ? "<i>★</i>" : "★").join("")}</div>`
+      + (notes.length ? `<div class="notes">${notes.map(n => `<span>${esc(n)}</span>`).join("")}</div>` : "");
+  } else if (!REDUCED) {
+    $("screen").classList.remove("shake"); void $("screen").offsetWidth; $("screen").classList.add("shake");
+  }
+  setLabel("done", `${run.name}'s run`);
+  // A finished run stays up this long, then the replay or the kids coding.
+  stage.until = performance.now() + (win ? 2600 : 2400);
+};
+function setLabel(kind, text) {
+  $("label").className = `label ${kind}${kind === "done" ? " still" : ""}`;
+  $("labelText").textContent = text;
+}
+function introduce(id, name, showoff, look, where) {
+  const fresh = !stage.who || stage.who !== id;
+  stage.who = id;
+  $("who").hidden = false; $("splash").hidden = true; $("stage").classList.remove("bare");
+  $("name").innerHTML = esc(name) + (showoff ? `<span class="worn" title="A badge they earned">${esc(showoff)}</span>` : "");
+  $("where").innerHTML = where;
+  replayAvatar($("avatar"), look, 116);
+  if (fresh && !REDUCED) { $("who").classList.remove("enter"); void $("who").offsetWidth; $("who").classList.add("enter"); }
+  markStage();
+}
+function playRun(run) {
+  stage.play(run);
+  stage.until = Infinity;
+  if (!run.replay) stage.again = null;
+  $("typing").hidden = true;
+  const s = students.find(x => x.id === run.id);
+  introduce(run.id, run.name, s && s.showoff, run.look, `<b>${esc(tag(run.site))}</b>${esc(siteName(run.site, run.site_name))} · ${esc(run.zone)}`);
+  setLabel("", run.replay ? "⏪ One more time" : "Now running");
+  $("stage").classList.remove("win", "miss");
+  $("stamp").className = "stamp"; $("stamp").innerHTML = "";
+  $("result").innerHTML = "";
+  $("tick").hidden = false;
+  showCode(run.code, run.site);
+}
+function takeRuns(runs) {
+  runs = runs || [];
+  const top = Math.max(0, ...runs.map(r => r.n));
+  if (stage.lastN == null) {   // just opened: the latest run plays, nothing older
+    stage.lastN = top;
+    if (runs.length) stage.queue.push(runs[runs.length - 1]);
+    return;
+  }
+  stage.queue.push(...runs.filter(r => r.n > stage.lastN));
+  stage.lastN = Math.max(stage.lastN, top);
+  // Four students running at once: the newest few, not a long backlog.
+  stage.queue = stage.queue.slice(-4);
+}
+// ---- 🌱 Farm days -------------------------------------------------------------------------
+// When no level run is playing or waiting, a farm day someone just ran plays
+// here: their yard, their rover driving it, and their code. A level run always
+// takes the stage back straight away.
+const farmShow = {on: false, day: null, lastN: null, pending: null, i: 0, t0: 0, step: 200, from: null, field: null, until: 0};
+// What planet_farm_yard.js reads while it draws a farm as "mine".
+const rover = {x: 1, y: 1, px: 1, py: 1, angle: 0}, FALL_MS = 700, pops = {}, wiggles = {}, falls = [];
+let floaters = [], bubble = null, night = null;
+const coinText = n => Math.round(n).toLocaleString("en-US");
+const FARM_WAYS = {east: 0, south: Math.PI / 2, west: Math.PI, north: -Math.PI / 2};
+function takeFarmDays(days, farmOn) {
+  days = days || [];
+  // The farm switch is off: no farm day starts, and one playing now stops
+  // (a queued day is dropped instead of waiting to surprise the class).
+  if (!farmOn) {
+    farmShow.pending = null;
+    if (farmShow.on) stopFarm();
+    return;
+  }
+  const newest = days[days.length - 1];
+  if (farmShow.lastN == null) { farmShow.lastN = newest ? newest.n : 0; farmShow.pending = newest || null; return; }
+  if (newest && newest.n > farmShow.lastN) { farmShow.lastN = newest.n; farmShow.pending = newest; }
+  // Gone stale (nobody has farmed for a while): give the stage back.
+  if (farmShow.on && !days.length && !farmShow.pending && performance.now() > farmShow.until) stopFarm();
+}
+function startFarm(day) {
+  farmShow.pending = null;
+  Object.assign(farmShow, {on: true, day, i: 0, begun: false, t0: performance.now(), from: {x: 1, y: 1}, field: JSON.parse(JSON.stringify(day.start)),
+                           step: Math.max(90, Math.min(320, 6000 / Math.max(day.frames.length, 1))), until: Infinity});
+  Object.assign(rover, {x: 1, y: 1, px: 1, py: 1, angle: 0});
+  floaters = []; bubble = null;
+  $("farmYard").hidden = false; $("map").hidden = true; $("trek").hidden = true; $("typing").hidden = true;
+  const s = students.find(x => x.id === day.id);
+  introduce(day.id, day.name, s && s.showoff, day.look, `<b>🌱</b>Rover Farm · day ${day.day}`);
+  setLabel("", "🌱 Farming now");
+  $("stage").classList.remove("win", "miss");
+  $("stamp").className = "stamp"; $("stamp").innerHTML = "";
+  $("result").innerHTML = "";
+  $("tick").hidden = true;
+  showCode(day.code, null);
+  $("file").textContent = "farm.py";
+}
+function stopFarm() {
+  if (!farmShow.on) return;
+  farmShow.on = false; farmShow.day = null;
+  $("farmYard").hidden = true; $("map").hidden = false;
+  $("stamp").className = "stamp"; $("stamp").innerHTML = "";
+  nextSlide = 0;   // straight back to the usual show
+}
+function farmLine(n) {
+  [...$("code").children].forEach((el, i) => el.classList.toggle("now", i + 1 === n));
+}
+function stepFarm(now) {
+  const f = farmShow, frames = f.day.frames;
+  while (f.i < frames.length) {
+    const fr = frames[f.i], u = (now - f.t0) / f.step;
+    if (u < 1) {
+      if (!f.begun) {
+        f.begun = true; f.from = {x: rover.x, y: rover.y}; farmLine(fr.line);
+        if (fr.do === "move") rover.angle = fr.x > rover.x ? 0 : fr.x < rover.x ? Math.PI : fr.y > rover.y ? Math.PI / 2 : -Math.PI / 2;
+        if (fr.way && FARM_WAYS[fr.way] != null) rover.angle = FARM_WAYS[fr.way];
+      }
+      if (fr.do === "move") { const e = ease(u); rover.px = f.from.x + (fr.x - f.from.x) * e; rover.py = f.from.y + (fr.y - f.from.y) * e; }
+      return;
+    }
+    Object.assign(rover, {x: fr.x, y: fr.y, px: fr.x, py: fr.y});
+    const row = f.field[fr.y - 1], pop = (text, color, big, at) =>
+      floaters.push({x: at ? at[0] : fr.x, y: at ? at[1] : fr.y, text, color, big, t0: now, life: big ? 1100 : 800});
+    if (fr.do === "pick" && fr.giant) {   // a giant pumpkin goes all at once
+      const [gx, gy, n] = fr.giant;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) f.field[gy - 1 + j][gx - 1 + i] = null;
+      pop(`🎃 +${fr.pay}`, "#ffd36b", true);
+    }
+    else if (fr.do === "pick") { row[fr.x - 1] = null; pop(`+${fr.pay}`, "#ffd36b", fr.gold); }
+    else if (fr.do === "rotten") row[fr.x - 1] = null;
+    else if (fr.do === "water" && row[fr.x - 1]) row[fr.x - 1][3] = 1;
+    else if (fr.do === "drill") { f.field[fr.at[1] - 1][fr.at[0] - 1] = null; pop(`${fr.gem ? "💎" : "💥"} +${fr.pay}`, "#ffd36b", true, fr.at); }
+    else if (fr.do === "plant") row[fr.x - 1] = [fr.crop, 0, fr.gold ? 1 : 0];
+    else if (fr.do === "dig") row[fr.x - 1] = null;
+    f.i++; f.begun = false;
+    f.t0 = now - f.t0 > f.step * 3 ? now : f.t0 + f.step;
+    const said = f.day.prints.filter(p => p.t === f.i).pop();
+    if (said) bubble = {text: said.text, until: now + 1400};
+  }
+  if (f.until !== Infinity) return;
+  // The day is done: what it earned, kindly, and a short hold before the next.
+  farmLine(0);
+  const good = f.day.end !== "error" && f.day.coins > 0;
+  $("stamp").innerHTML = good ? `🪙 +${coinText(f.day.coins)} coins!` : f.day.end === "error" ? `Not yet!<small>The code stopped · try again!</small>` : `Day ${f.day.day} done 🌙`;
+  $("stamp").className = `stamp ${good || f.day.end !== "error" ? "win" : "miss"}`;
+  requestAnimationFrame(() => $("stamp").classList.add("show"));
+  setLabel("done", `${f.day.name}'s farm day`);
+  f.until = now + 2600;
+}
+function drawFarm(now) {
+  const d = farmShow.day;
+  if (now < farmShow.until || farmShow.until === Infinity) stepFarm(now);
+  else if ($("stamp").classList.contains("show")) $("stamp").classList.remove("show");
+  floaters = floaters.filter(x => now - x.t0 < x.life);
+  if (bubble && now > bubble.until) bubble = null;
+  drawYard($("farmYard"), {w: d.w, h: d.h, field: farmShow.field, decor: d.decor, icons: d.icons, days: d.days, look: d.look}, now, true);
+}
+
+// ---- Between runs: the kids typing right now ---------------------------------------------
+// Up to four kids big (whoever typed last, each held a few seconds so it doesn't
+// flicker), and with five or more, two big and everyone else typing as squares beside
+// them: as many as fit. Each has their code as it grows, the newest lines in view;
+// the big ones have the map too.
+const TYPING_S = 90, BUSY_S = 8, STAR_MS = 8000, SQUARE_PX = 150;
+let lastDesks = "", deskCode = {}, stars = [];   // the big ones: [{id, since}], in their places
+function pickStars(list, k, now) {
+  const typed = id => list.find(s => s.id === id).typed;
+  stars = stars.filter(b => list.some(s => s.id === b.id)).slice(0, k);
+  for (const s of list) {   // newest typers first
+    if (stars.some(b => b.id === s.id)) continue;
+    if (stars.length < k) { stars.push({id: s.id, since: now}); continue; }
+    // Takes the place of the big one who typed longest ago, once they've had their time.
+    const old = stars.filter(b => now - b.since > STAR_MS).sort((a, b) => typed(a.id) - typed(b.id))[0];
+    if (!old || typed(old.id) >= s.typed) break;
+    stars[stars.indexOf(old)] = {id: s.id, since: now};
+  }
+  return stars.map(b => list.find(s => s.id === b.id));
+}
+function typers() {
+  const t = Date.now() / 1000;
+  return students.filter(s => s.here && s.typed && t - s.typed < TYPING_S && s.now.code.trim())
+    .sort((a, b) => b.typed - a.typed);
+}
+function deskHtml(s, size, busy) {
+  const code = s.now.code.replace(/\s+$/, ""), changed = deskCode[s.id] != null && deskCode[s.id] !== code;
+  const lines = code.split("\n").map((l, i, all) => `<span>${paint(l) || (i < all.length - 1 ? " " : "")}${i === all.length - 1 ? '<b class="caret"></b>' : ""}</span>`);
+  return `<div class="desk ${size}${busy ? " busy" : ""}${changed && !REDUCED ? " fresh" : ""}">
+    <div class="desk-top"><canvas></canvas><div><b>${esc(s.name)}${s.showoff ? ` ${esc(s.showoff)}` : ""}</b><span><em>${esc(tag(s.now.site))}</em>${esc(siteName(s.now.site, s.now.site_name))}</span></div><span class="doing">${busy ? "✎ typing…" : "🤔 thinking"}</span></div>
+    <div class="desk-body"><pre>${lines.join("")}</pre>${size !== "small" ? '<canvas class="mini"></canvas>' : ""}</div>
+  </div>`;
+}
+function showTyping(list) {
+  const box = $("typing"), opened = box.hidden, t = Date.now() / 1000, busy = s => t - s.typed < BUSY_S, now = performance.now();
+  box.hidden = false; $("trek").hidden = true;
+  const desks = $("desks"), n = list.length;
+  // 1: one wide; 2-3: side by side; 4: two by two; 5+: two stacked, the rest as squares.
+  const k = n <= 4 ? n : 2, [cols, rowsBig] = n === 4 ? [2, 2] : n <= 3 ? [n, 1] : [1, 2];
+  const bigs = pickStars(list, k, now), mode = n === 1 || n >= 4 ? "star side" : "star stack";
+  // The squares go in two columns, as many rows as fit; the most recent typers, in name order.
+  const rows = Math.max(1, Math.floor(desks.clientHeight / SQUARE_PX)), fit = 2 * rows;
+  const others = list.filter(s => !bigs.includes(s)).slice(0, fit).sort((a, b) => a.name.localeCompare(b.name)), shown = [...bigs, ...others];
+  const sig = JSON.stringify([innerWidth, innerHeight, shown.map(s => [s.id, s.name, s.look, s.now, busy(s)])]);
+  if (sig === lastDesks && !opened) return;
+  lastDesks = sig;
+  $("typingNote").textContent = n > 1 ? `${n} rovers being programmed` : "";
+  desks.classList.toggle("solo", n === 1);
+  desks.classList.toggle("all", !others.length);
+  desks.innerHTML = `<div class="bigs" style="--big-cols:${cols};--big-rows:${rowsBig}">${bigs.map(s => deskHtml(s, mode, busy(s))).join("")}</div>` + (others.length
+    ? `<div class="squares" style="--sq-rows:${rows}">${others.map(s => deskHtml(s, "small", busy(s))).join("")}</div>` : "");
+  desks.querySelectorAll(".desk").forEach((el, i) => {
+    const s = shown[i], pre = el.querySelector("pre");
+    replayAvatar(el.querySelector(".desk-top canvas"), s.look, i < k ? 52 : 36);
+    if (i < k) mini(el.querySelector("canvas.mini"), s);
+    pre.scrollTop = pre.scrollHeight;   // the newest lines, where they're typing
+    deskCode[s.id] = s.now.code.replace(/\s+$/, "");
+  });
+}
+
+// A pause in the runs: a win just sent plays once more, then the kids coding right
+// now; with nobody typing, the expedition map and good runs from earlier by turns.
+const SLIDE_MS = 12000;
+let nextSlide = 0, slideTurn = 0, latestRuns = [];
+function covered() { return !$("spot").hidden || !$("spin").hidden || !$("unlock").hidden || !$("room").hidden || !$("notice").hidden; }
+function idle(now) {
+  const run = stage.run;
+  if (stage.queue.length || (run && !stage.done) || now < stage.until) return;
+  $("stamp").classList.remove("show");
+  if (stage.again) { const again = stage.again; stage.again = null; playRun({...again, replay: true}); return; }
+  const list = typers();
+  if (list.length) { showTyping(list); nextSlide = 0; return; }
+  $("typing").hidden = true;
+  if (now < nextSlide) return;
+  nextSlide = now + SLIDE_MS;
+  const wins = latestRuns.filter(r => r.reached);
+  if (students.some(s => s.here) && (++slideTurn % 2 || !wins.length)) { $("trek").hidden = false; return; }
+  $("trek").hidden = true;
+  if (wins.length) playRun({...wins[Math.floor(Math.random() * wins.length)], replay: true});
+}
+function frame(now) {
+  const run = stage.run;
+  const free = !run || run.replay || !$("trek").hidden || (stage.done && now > stage.until);
+  const farmFree = !farmShow.on || now > farmShow.until;
+  if (stage.queue.length && free && !covered()) { stopFarm(); $("trek").hidden = true; playRun(stage.queue.shift()); }
+  else if (farmShow.pending && free && farmFree && !stage.again && !covered() && $("room").hidden) startFarm(farmShow.pending);
+  else if (!covered() && !farmShow.on) idle(now);
+  if (farmShow.on) drawFarm(now);
+  else if (stage.run) {
+    stage.draw(now);
+    $("tick").textContent = stage.tick;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---- The crew ---------------------------------------------------------------------------
+// By name, with no one's star count: a crew on the class screen, not a ranking.
+let students = [], lastShips = "", lastActive = {}, onBoard = null;
+function markStage() {
+  document.querySelectorAll(".ship").forEach(el => el.classList.toggle("on-stage", el.dataset.id === stage.who));
+}
+function mini(cv, s) {
+  const map = s.now.map, rows = map.length, cols = map[0].length;
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = devicePixelRatio || 1;
+  if (!w || !h) return;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = bedPattern(g, s.now.zone, s.look.world); g.fillRect(0, 0, w, h);
+  const cell = Math.max(2, Math.floor(Math.min((w - 8) / cols, (h - 8) / rows)));
+  g.translate(Math.round((w - cols * cell) / 2), Math.round((h - rows * cell) / 2));
+  replayMap(g, {map, zone_key: s.now.zone, look: s.look}, [], -1, cell, 0);
+  replayBeacon(g, map, cell, 0, false);
+  drawRover(g, (s.now.pos[1] + .5) * cell, (s.now.pos[0] + .5) * cell, cell * 1.12, 0, 1, s.look, 0);
+}
+function shipState(s) {
+  if (s.typed && Date.now() / 1000 - s.typed < 60) return ["✎ coding", ""];
+  if (s.now.end === "goal") return ["✓ complete", "ok"];
+  if (s.now.end) return ["🔁 trying again", ""];
+  return [s.runs_total ? "ready" : "just landed", ""];
+}
+// Everyone in the room gets a card, whatever the size of the class: the most
+// room that still fits them all, down to three columns of name and level.
+function fitShips(n) {
+  const box = $("ships"), compact = n > 5, gap = n > 20 ? 6 : 10;
+  box.classList.toggle("compact", compact);
+  if (!compact) { box.classList.remove("tight", "strip", "tiny"); return; }
+  const rowFor = cols => { const rows = Math.ceil(n / cols); return (box.clientHeight - gap * (rows - 1)) / rows; };
+  const cols = rowFor(2) >= 32 ? 2 : 3, row = Math.min(88, Math.floor(rowFor(cols)));
+  box.classList.toggle("tight", row < 76);
+  box.classList.toggle("strip", row < 48);
+  box.classList.toggle("tiny", cols === 3);
+  box.style.setProperty("--cols", cols);
+  box.style.setProperty("--row", row + "px");
+  box.style.setProperty("--ship-gap", gap + "px");
+}
+function renderShips(data) {
+  const ships = data.students.filter(s => s.here).sort((a, b) => a.name.localeCompare(b.name));
+  const compact = ships.length > 5;
+  fitShips(ships.length);
+  $("crewCount").textContent = ships.length ? `${ships.length} here` : "";
+  const sig = JSON.stringify([compact, ships.map(s => [s.id, s.name, s.look, s.now, s.showoff, s.flair, shipState(s)])]);
+  if (sig !== lastShips) {
+    lastShips = sig;
+    $("ships").innerHTML = ships.length ? ships.map(s => {
+      const [state, cls] = shipState(s), code = s.now.code.trim();
+      return `<div class="ship f-${s.flair}" data-id="${esc(s.id)}">
+        <div class="ship-top"><canvas></canvas><div><b>${esc(s.name)}${s.showoff ? ` ${esc(s.showoff)}` : ""}</b><span class="sub"><em>${esc(tag(s.now.site))}</em> <span>${esc(siteName(s.now.site, s.now.site_name))}</span></span><span class="sub state ${cls}">${esc(state)}</span><i class="mark ${cls}" aria-hidden="true">${esc(state.split(" ")[0].length < 3 ? state.split(" ")[0] : "")}</i></div></div>
+        <div class="ship-body"><canvas class="mini"></canvas><pre class="${code ? "" : "empty"}">${code ? esc(s.now.code) : "no code yet"}</pre></div>
+      </div>`;
+    }).join("") : `<p class="empty-crew">Nobody here yet. Go to <b>${esc(data.address.replace(/^http:\/\//, ""))}</b> to join.</p>`;
+    $("ships").querySelectorAll(".ship").forEach((el, i) => {
+      replayAvatar(el.querySelector(".ship-top canvas"), ships[i].look, compact ? 36 : 46);
+      if (!compact) mini(el.querySelector("canvas.mini"), ships[i]);
+      if (onBoard && !onBoard.has(ships[i].id) && !REDUCED) el.classList.add("landed");
+    });
+    onBoard = new Set(ships.map(s => s.id));
+    markStage();
+  }
+  // A new run: that student's card lights up.
+  for (const s of ships) {
+    if (lastActive[s.id] != null && s.active > lastActive[s.id] && !REDUCED) {
+      const el = document.querySelector(`.ship[data-id="${CSS.escape(s.id)}"]`);
+      if (el) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+    }
+    lastActive[s.id] = s.active || 0;
+  }
+}
+addEventListener("resize", () => { lastShips = ""; });
+
+// ---- The class meter and moments ---------------------------------------------------------
+let lastTotal = null;
+function renderMeter(data) {
+  // From the last goal reached to the next, so the meter visibly fills
+  // during a lesson however far the class has come.
+  const total = data.class.stars, goals = data.class.goals, unlocks = data.class.unlocks || {};
+  const done = goals.filter(g => total >= g), next = goals.find(g => total < g);
+  const from = done.length ? done[done.length - 1] : 0;
+  $("count").textContent = total;
+  $("fill").style.width = (next ? Math.min(100, Math.max(2, (total - from) / Math.max(1, next - from) * 100)) : 100) + "%";
+  $("meterFrom").innerHTML = from ? `✓ ${from} ★: <b>${esc(unlocks[from] || "unlocked")}</b>` : "Every star anyone earns fills the meter";
+  $("meterNext").innerHTML = next ? `<b>${next - total} ★ to go</b> · ${next} ★ unlocks <b>${esc(unlocks[next] || "a surprise")}</b>` : "<b>Every class goal reached!</b>";
+  // A goal crossed since the last look: the whole class sees it.
+  const crossed = lastTotal == null ? [] : goals.filter(g => lastTotal < g && total >= g);
+  lastTotal = total;
+  if (crossed.length) {
+    const g = crossed[crossed.length - 1];
+    $("unlockText").textContent = `The class reached ${g} ★ together. Everyone unlocked ${unlocks[g] || "something new"}!`;
+    $("unlock").hidden = false;
+    fireworks(9000);
+    clearTimeout(window.unlockTimer);
+    window.unlockTimer = setTimeout(() => { $("unlock").hidden = true; }, 9000);
+  }
+}
+// Rockets over the whole board, for a moment the class made together.
+function fireworks(ms) {
+  if (REDUCED) return;
+  const sky = $("sky"), g = sky.getContext("2d"), end = performance.now() + ms, sparks = [];
+  sky.width = innerWidth; sky.height = innerHeight; sky.hidden = false;
+  const colours = ["#8cf2c6", "#ffd36b", "#ff8ad8", "#b9a3ff", "#ffb547", "#ff7a6b"];
+  let last = 0;
+  (function burst(now) {
+    g.clearRect(0, 0, sky.width, sky.height);
+    if (now < end - 1500 && now - last > 450) {
+      last = now;
+      const x = sky.width * (.12 + Math.random() * .76), y = sky.height * (.1 + Math.random() * .5);
+      const colour = colours[Math.floor(Math.random() * colours.length)];
+      for (let i = 0; i < 70; i++) {
+        const a = Math.random() * 6.3, v = 1.5 + Math.random() * 6;
+        sparks.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, colour});
+      }
+    }
+    for (const p of sparks) {
+      p.x += p.vx; p.y += p.vy; p.vy += .06; p.vx *= .985; p.life -= .012;
+      g.globalAlpha = Math.max(0, p.life); g.fillStyle = p.colour;
+      g.beginPath(); g.arc(p.x, p.y, 3, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+    sparks.splice(0, sparks.length, ...sparks.filter(p => p.life > 0));
+    if (now < end || sparks.length) requestAnimationFrame(burst); else sky.hidden = true;
+  })(performance.now());
+}
+
+// ---- What the teacher opens or sends -----------------------------------------------------
+// The board follows the class: Predict it, the Team Mission and the lounge
+// come up here by themselves, and Esc goes back to the expedition.
+const ROOMS = {predict: "/planet/predict", race: "/planet/race", team: "/planet/team/watch", lounge: "/planet/lounge/watch"};
+let roomOn = "", roomSkipped = "";
+function followRoom(data) {
+  const want = data.predict != null ? "predict" : data.race_on_board ? "race" : data.team ? "team" : data.lounge ? "lounge" : "";
+  if (roomSkipped !== want) roomSkipped = "";
+  const show = want === roomSkipped ? "" : want;
+  if (show === roomOn) return;
+  roomOn = show;
+  $("room").hidden = !show;
+  document.querySelector("main").classList.toggle("roomy", !!show);
+  if (show) { $("room").src = ROOMS[show]; stage.queue = []; $("trek").hidden = true; } else $("room").removeAttribute("src");
+  $("roomTip").hidden = !show;
+  clearTimeout(window.roomTipTimer);
+  window.roomTipTimer = setTimeout(() => { $("roomTip").hidden = true; }, 8000);
+}
+function backToBoard(e) {
+  if (e.key !== "Escape") return;
+  if (!$("notice").hidden) { $("notice").hidden = true; return; }
+  if (!$("spin").hidden) { $("spin").hidden = true; return; }
+  roomSkipped = roomOn;
+  $("room").hidden = true; $("roomTip").hidden = true; $("room").removeAttribute("src"); roomOn = "";
+  document.querySelector("main").classList.remove("roomy");
+}
+addEventListener("keydown", backToBoard);
+// After a click inside the room (Reveal, Start the race), the keys go to it.
+$("room").addEventListener("load", () => {
+  if ($("room").getAttribute("src")) $("room").contentWindow.addEventListener("keydown", backToBoard);
+});
+// The spinner flicks through the rovers in the room, slows down, and lands.
+let spinN = null;
+function hearSpin(spin) {
+  const fresh = spinN != null && spin.n !== spinN;
+  spinN = spin.n;
+  const winner = students.find(s => s.id === spin.id), crew = students.filter(s => s.here);
+  if (!fresh || !winner || !crew.length) return;
+  const show = s => { replayAvatar($("spinRover"), s.look, 400); $("spinName").textContent = s.name; };
+  const land = () => {
+    show(winner);
+    $("spin").classList.add("landed");
+    $("spin").querySelector("p").textContent = "🎲 The spinner picked";
+    fireworks(3500);
+    clearTimeout(window.spinTimer);
+    window.spinTimer = setTimeout(() => { $("spin").hidden = true; }, 12000);
+  };
+  $("spin").classList.remove("landed");
+  $("spin").querySelector("p").textContent = "🎲 Spinning…";
+  $("spin").hidden = false;
+  clearTimeout(window.spinTimer);
+  if (REDUCED) return land();
+  let turn = Math.floor(Math.random() * crew.length), wait = 60;
+  (function next() {
+    show(crew[turn++ % crew.length]);
+    wait *= 1.11;
+    if (wait < 520) setTimeout(next, wait); else setTimeout(land, 520);
+  })();
+}
+const NOTICE_MS = {eyes: 20000, five: 8000, stop: 600000};
+let noticeN = null, clockEnd = 0;
+function hearNotice(notice, day) {
+  const fresh = noticeN != null && notice.n !== noticeN;
+  // A class that reopens the page mid-countdown keeps its clock.
+  if (noticeN == null || fresh) {
+    clockEnd = notice.what === "five" ? (notice.at + 300) * 1000 : 0;
+    showClock();
+  }
+  noticeN = notice.n;
+  if (!fresh) return;
+  $("noticeIcon").textContent = notice.icon;
+  $("noticeTitle").textContent = notice.title;
+  $("noticeText").textContent = notice.text;
+  const stop = notice.what === "stop";
+  $("noticeDay").hidden = !stop || !day.runs;
+  if (stop) {
+    $("noticeDay").innerHTML = [[day.students, day.students === 1 ? "explorer" : "explorers"], [day.runs, day.runs === 1 ? "run" : "runs"],
+      [day.wins, day.wins === 1 ? "mission done" : "missions done"], [day.new_levels, day.new_levels === 1 ? "new level" : "new levels"]]
+      .map(([n, what]) => `<li><strong>${n}</strong>${what}</li>`).join("");
+    if (day.runs) fireworks(6000);
+  }
+  $("notice").hidden = false;
+  clearTimeout(window.noticeTimer);
+  window.noticeTimer = setTimeout(() => { $("notice").hidden = true; }, NOTICE_MS[notice.what] || 10000);
+}
+function showClock() {
+  const left = Math.ceil((clockEnd - Date.now()) / 1000);
+  $("clock").hidden = !clockEnd || left < -30;
+  if ($("clock").hidden) return;
+  const secs = Math.max(0, left);
+  $("clock").textContent = `⏰ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  $("clock").classList.toggle("last", secs <= 60);
+}
+setInterval(showClock, 1000);
+
+// ---- The expedition map ------------------------------------------------------------------
+// Every stop on the journey, with the rovers that have got that far. Rovers,
+// not names or counts of stars: it shows the crew spread out, not who's last.
+const ZONE_ICONS = {practice: "🛝", garden: "🌻", rink: "⛸", pads: "🔮", bounce: "🐸", paths: "🥾", hills: "⛰", playground: "🎪", lookout: "👀", forks: "🔀", tricks: "🎓", numbers: "🔢", lane: "🧠", radio: "📡", breezy: "🍃", kite: "🪁", landing: "🪂", ice: "🧊", wind: "💨", crumble: "🪨", solar: "☀️", portals: "🌀", signal: "🧭", hops: "🦘", belts: "🛤", drill: "⛏", gates: "🔑", relay: "🚩", push: "🪨", laser: "🔦", cargo: "📦", tour: "🗺", uncharted: "🪐"};
+let lastRoad = "";
+function renderTrek(data) {
+  const here = data.students.filter(s => s.here), day = data.day;
+  $("trekNote").textContent = day.wins ? `${plural(day.wins, "mission")} done today` : "Where the crew has got to";
+  // A student in a practice park camps there, not at the main route's first zone.
+  const campOf = s => s.practice ? s.here_zone : s.zone;
+  const sig = JSON.stringify([innerWidth, innerHeight, data.zones, here.map(s => [campOf(s), s.look])]);
+  if (sig === lastRoad) return;
+  lastRoad = sig;
+  // The practice parks come first while anyone is in one, then the main route up to the
+  // furthest zone anyone has reached, so the road stays three rows long.
+  let names = data.zones;
+  if (here.some(s => s.practice)) {
+    const used = new Set(here.map(campOf)), last = Math.max(0, ...data.zones.map((n, i) => used.has(n) ? i : 0));
+    names = data.practice_zones.concat(data.zones.slice(0, Math.max(last + 1, 18 - data.practice_zones.length)));
+    if (names.length > 18) names = names.filter((n, i) => i < 18 - 1 || used.has(n));
+  }
+  const road = $("road"), perRow = 6, rows = Math.ceil(names.length / perRow);
+  const tent = road.clientHeight / rows > 186 ? 46 : road.clientHeight / rows > 126 ? 34 : 28;
+  road.style.setProperty("--tent", tent + "px");
+  const fit = Math.max(1, Math.floor((road.clientHeight / rows - 66) / (tent + 2))) * Math.floor((road.clientWidth / perRow - 4) / (tent + 2));
+  const stops = names.map(name => ({name, key: data.zone_keys[name], crew: here.filter(s => campOf(s) === name)}));
+  // Back and forth across the screen, like a road.
+  road.innerHTML = '<svg aria-hidden="true"><path id="trail"/></svg>' + stops.map((z, i) => {
+    const row = Math.floor(i / perRow), col = row % 2 ? perRow - 1 - i % perRow : i % perRow;
+    const shown = z.crew.length > fit ? fit - 1 : z.crew.length;
+    return `<div class="camp${z.crew.length ? " full" : ""}" style="grid-row:${row + 1};grid-column:${col + 1}"><i>${ZONE_ICONS[z.key] || "🪐"}</i><b>${esc(z.name)}</b><div class="tents">${z.crew.slice(0, shown).map(() => "<canvas></canvas>").join("")}${z.crew.length > shown ? `<span>+${z.crew.length - shown}</span>` : ""}</div></div>`;
+  }).join("");
+  [...road.querySelectorAll(".camp")].forEach((el, i) =>
+    el.querySelectorAll("canvas").forEach((cv, k) => replayAvatar(cv, stops[i].crew[k].look, tent)));
+  // The road, swinging out past the end of a row to turn back.
+  const box = road.getBoundingClientRect(), swing = box.width / perRow / 2.2;
+  const points = [...road.querySelectorAll(".camp > i")].map(el => {
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+  });
+  $("trail").setAttribute("d", points.map(([x, y], i) => {
+    if (!i) return `M${x} ${y}`;
+    const [px, py] = points[i - 1];
+    if (py === y) return `L${x} ${y}`;
+    const out = px > box.width / 2 ? px + swing : px - swing;
+    return `C${out} ${py} ${out} ${y} ${x} ${y}`;
+  }).join(" "));
+}
+
+const seen = new Set();
+function renderMoments(feed) {
+  const first = !seen.size;
+  $("moments").innerHTML = feed.length ? [...feed].reverse().slice(0, 6).map(m => {
+    const key = m.at + m.text, fresh = !first && !seen.has(key);
+    seen.add(key);
+    return `<span class="moment${fresh ? " fresh" : ""}">${esc(m.text)}<time>${ago(m.at)}</time></span>`;
+  }).join("") : '<span class="moment" style="color:var(--haze)">First missions, records and three-star runs show up here.</span>';
+}
+
+async function refresh() {
+  let data;
+  try { data = await (await fetch("/planet/overview")).json(); } catch (_) { return; }
+  const address = data.address.replace(/^http:\/\//, "");
+  $("address").textContent = address; $("splashAddress").textContent = address;
+  students = data.students;
+  const spot = data.spotlight;
+  $("spot").hidden = !spot;
+  if (spot) {
+    $("spotTitle").textContent = `${tag(spot.site)} · ${siteName(spot.site, spot.site_name)}: code from the class (${spot.done ? "it works ✓" : "not working yet: can we fix it?"})`;
+    $("spotCode").textContent = spot.code;
+  }
+  renderMeter(data);
+  renderShips(data);
+  renderMoments(data.feed);
+  const c = data.challenge;
+  $("challenge").hidden = !c;
+  if (c) $("challenge").textContent = `${c.bug ? "🐛 Bug hunt" : "🎯 Class challenge"}: ${c.key.toUpperCase()} ${c.name} · ${c.done.length} of ${Math.max(c.done.length, students.filter(s => s.here).length)} done${c.done.length ? `: ${c.done.slice(0, 5).join(", ")}${c.done.length > 5 ? "…" : ""}` : ""}`;
+  $("totalNote").textContent = data.day.wins ? `${plural(data.day.wins, "mission")} today` : "earned together";
+  latestRuns = data.runs;
+  hearNotice(data.notice, data.day);
+  hearSpin(data.spin);
+  followRoom(data);
+  renderTrek(data);
+  takeRuns(data.runs);
+  takeFarmDays(data.farm_days, data.farm);
+}
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>

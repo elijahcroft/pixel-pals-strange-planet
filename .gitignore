@@ -1,0 +1,11 @@
+# Live classroom data: student names, their code and drawings.
+scores.json
+scores.json.*
+# The class photos taken in Pixel Pals.
+pixel_photos/
+*.log
+
+__pycache__/
+
+# The Arcade's backup copy of Python (tools/get_pyodide.py downloads it).
+pyodide/

@@ -1,0 +1,2823 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pals Hang out</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect width='8' height='8' rx='0' fill='%23ff5fa2'/><rect x='2' y='2' width='1' height='2' fill='%231b1530'/><rect x='5' y='2' width='1' height='2' fill='%231b1530'/><rect x='2' y='5' width='4' height='1' fill='%231b1530'/></svg>">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; overflow: hidden; color: #2c5352; font: 800 18px/1.3 ui-rounded, "Nunito", system-ui, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle, #ffffff8c 0 2px, transparent 2.5px) 0 0 / 26px 26px, linear-gradient(135deg, #ffd9e8, #e6dcff 38%, #cfeaf7 70%, #d6f3df); }
+  /* The big picture on the left, the class board on the right, and a strip along the bottom.
+     .code swaps the two left boxes: the shows go big and the Hang out goes small. */
+  .page { height: 100vh; display: grid; gap: 12px; padding: 12px; grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) clamp(150px, 26vh, 320px);
+    grid-template-areas: "head head" "big board" "strip strip"; }
+  .strip { grid-area: strip; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .code .strip { grid-template-columns: clamp(250px, 34vw, 690px) minmax(0, 1fr); }
+  /* The right column: the coders, and under them the code from everyone's missions while the Hang out is big. */
+  .side { grid-area: board; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .side > .board { flex: 1.35 1 0; }
+  .side > .shows { flex: 1 1 0; }
+  .side > .bakery, .side > .ranchy { flex: 1 1 0; }
+  /* 🐍 Say it in words: this is a Python class. */
+  .py-tag { flex: none; padding: 3px 12px; border-radius: 14px; background: #1f6335; color: #fff; font-weight: 900; }
+  #todayPy { margin-left: .5em; padding: 1px 10px; border-radius: 10px; background: #1b1330; color: #ffe9a8; }
+  #todayPy code, .kid-what code { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; }
+  #todayPy code { color: #8ee06b; }
+  .meter-row .party { display: flex; align-items: center; gap: 6px; flex: 0 1 150px; min-width: 70px; }
+  .meter-row .party #words { display: none; }
+  .meter-row .join { flex: none; }      /* the address is never cut: the class needs all of it */
+  @media (max-width: 1500px) { #todayPy .word, .meter-row .party { display: none; } }
+  @media (max-height: 820px) { .side > .board { flex: 1.7 1 0; } }
+  #next { display: none; }
+  .panel, .card, .meter-row { background: #fffdf6; border: 3px solid #2b1d52; border-radius: 20px; box-shadow: 0 5px 0 #2b1d5233; }
+  .meter-row { grid-area: head; display: flex; align-items: center; gap: clamp(8px, 1vw, 18px); padding: 7px 16px; font-size: clamp(14px, 1.15vw, 22px); white-space: nowrap; min-width: 0; }
+  .meter-row .track { flex: 1; min-width: 50px; }
+  .logo { font-size: 1.25em; font-weight: 900; color: #d9477e; }
+  .join { padding: 3px 14px; border-radius: 14px; background: #2b1d52; color: #ffd9e8; }
+  .join .address { color: #fff; }
+  .views { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #efe8ff; }
+  .views button { font: inherit; font-size: .82em; color: #2b1d52; border: 0; border-radius: 10px; padding: 4px 11px; background: none; cursor: pointer; }
+  .views button[aria-pressed="true"] { background: #7b5cd6; color: #fff; }
+  @media (max-width: 1400px) { .views button { padding: 4px 6px; } }     /* 1024 wide: 🖼️ Gallery ran 2px off the screen and the page scrolled sideways */
+  /* 🖼️ the Gallery: one drawing big at a time, the 🌟 class favourites beside it */
+  #galleryBig { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 24%); gap: 14px;
+    padding: 14px; border: 3px solid #2b1d52; border-radius: 20px; background: #fffdf6; box-shadow: 0 5px 0 #2b1d5233; }
+  #galleryBig[hidden] { display: none; }
+  .gb-stage { display: grid; place-items: center; min-height: 0; min-width: 0; border-radius: 14px; background: radial-gradient(#fff7e0, #f3e3ff); }
+  .gb-slide { margin: 0; display: grid; justify-items: center; gap: 12px; position: relative; animation: gb-in .6s ease-out; }
+  @keyframes gb-in { from { opacity: 0; transform: scale(.94); } }
+  #gbPic { image-rendering: pixelated; background: #fff; border-radius: 10px; box-shadow: 0 8px 26px #2b1d5233; }
+  #gbPic.art { border: 14px solid #8a5a33; border-radius: 4px; }
+  .gb-slide figcaption { display: grid; text-align: center; gap: 2px; }
+  #gbTitle { font-size: clamp(22px, 2.6vw, 44px); font-weight: 900; }
+  #gbBy { font-size: clamp(16px, 1.6vw, 28px); font-weight: 700; color: #57506e; }
+  .gb-fav.gb-theme { top: auto; bottom: -18px; background: #2f6fe4; color: #fff; }
+  .gb-fav { position: absolute; top: -18px; left: 50%; transform: translateX(-50%) rotate(-3deg); z-index: 1; padding: 6px 18px; border: 3px solid #2b1d52; border-radius: 99px;
+    background: #ffd93b; font-size: clamp(16px, 1.5vw, 26px); font-weight: 900; white-space: nowrap; }
+  .gb-side { min-height: 0; overflow: hidden; display: grid; align-content: start; gap: 10px; }
+  .gb-side h2 { margin: 0; font-size: clamp(20px, 1.8vw, 32px); }
+  .gb-side p { margin: 0; color: #57506e; font-weight: 700; }
+  #gbFavs { display: grid; gap: 8px; }
+  #gbFavs div { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 3px solid #2b1d52; border-radius: 14px; background: #fff6cc; font-weight: 900; }
+  #gbFavs canvas { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; background: #fff; border-radius: 6px; }
+  #gbFavs small { display: block; font-weight: 700; color: #57506e; }
+  #gbDots { display: flex; flex-wrap: wrap; gap: 4px; }
+  #gbDots i { width: 10px; height: 10px; border-radius: 50%; background: #d8cff3; }
+  #gbDots i.on { background: #7b5cd6; }
+  #turnNext { font-weight: 900; }
+  #turnTag { position: fixed; right: 18px; bottom: 16px; z-index: 25; padding: 4px 12px; border: 2px solid #2b1d52; border-radius: 99px; background: #efe8ff; font-weight: 800; font-size: 15px; }
+  #turnTag[hidden] { display: none; }
+  .track { height: 20px; background: #e8efe4; border-radius: 10px; overflow: hidden; }
+  .track i { display: block; height: 100%; width: 0; border-radius: 10px; background: linear-gradient(90deg, #ff9fb5, #ffd27a, #8fd0c8); transition: width .5s ease; }
+  #next { font-size: .85em; color: #7a6a40; overflow: hidden; text-overflow: ellipsis; }
+  .room { grid-area: big; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; }
+  .world { flex: none; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+  .cam { display: flex; gap: 6px; align-items: center; }
+  .cam button { font: inherit; color: inherit; border: 0; border-radius: 12px; background: #fffdf6; padding: 8px 12px; cursor: pointer; }
+  .cam button[aria-pressed="true"] { background: #ffd27a; }
+  #savePhoto { position: absolute; right: 12px; top: 58px; z-index: 5; font: inherit; font-size: clamp(11px, 1.1vw, 18px); color: #2c5352; border: 3px solid #2b1d52; border-radius: 12px; background: #ffd27a; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+  @media (max-width: 980px) {   /* a 1093x530 laptop at 125% zoom: keep the whole button inside the left column */
+    .cam { gap: 4px; }
+    .cam button { padding: 6px 8px; font-size: 15px; }
+    .cam select { width: 96px; min-width: 78px; font-size: 14px; }
+  }
+  #map { position: relative; height: 66px; display: flex; border-radius: 14px; overflow: hidden; cursor: pointer; background: #fffdf6; }
+  #map .place { flex: 1 1 0; min-width: 0; overflow: hidden; padding: 2px 5px; font-size: clamp(9px, .6vw, 13px); line-height: 1.15; color: #5f7c75; border-left: 2px solid #e8efe4; }
+  #map .place { container-type: inline-size; }
+  #map .place b { font-weight: inherit; }
+  @container (max-width: 64px) { #map .place span { display: none; } #map .place b { display: block; text-align: center; font-size: 16px; } }     /* many places: the icon alone, not "Sn" "hil" */
+  #map .view { position: absolute; top: 0; bottom: 0; background: #ffd27a55; border: 2px solid #f5b83d; border-radius: 10px; pointer-events: none; }
+  #map .who { position: absolute; bottom: 5px; transform: translateX(-50%); padding: 0 6px; background: #2c5352; color: #fffdf6; border-radius: 8px; font-size: 13px; white-space: nowrap; }
+  .cam select { font: inherit; color: inherit; border: 0; border-radius: 12px; background: #fffdf6; padding: 8px 10px; cursor: pointer; width: clamp(90px, 16vw, 220px); min-width: 90px; max-width: 220px; }
+  .cam select.on { background: #ffd27a; }
+  #followTag { position: absolute; right: 14px; top: 12px; padding: 4px 14px; background: #ffd27aee; border-radius: 14px; font-size: clamp(16px, 1.8vw, 26px); font-weight: 800; pointer-events: none; }
+  #camWord { position: absolute; right: 14px; bottom: 10px; padding: 3px 12px; border-radius: 12px; background: #fffdf6e0; color: #2c5352; font-size: clamp(12px, 1vw, 18px); pointer-events: none; }
+  #camWord:empty { display: none; }
+  .world .cam button, .world .cam select { font-size: clamp(11px, .8vw, 17px); padding: 8px 8px; white-space: nowrap; }
+  .world .cam select { width: clamp(80px, 9vw, 180px); }
+  #places { position: absolute; left: 12px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
+  #places button { font: inherit; font-size: 14px; color: inherit; border: 0; border-radius: 12px; background: #fffdf6e8; padding: 4px 10px; cursor: pointer; }
+  #places button[aria-pressed="true"] { background: #ffd27a; }
+  #placeTag { position: absolute; left: 14px; top: 12px; padding: 4px 14px; background: #fffdf6ee; border-radius: 14px; font-size: clamp(16px, 1.8vw, 26px); pointer-events: none; }
+  .screen { position: relative; flex: none; aspect-ratio: 16 / 9; border-radius: 22px; overflow: hidden; background: #bfe3dc; border: 4px solid #2b1d52; box-shadow: 0 6px 0 #2b1d5233; }
+  .screen canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  #stage { image-rendering: pixelated; cursor: grab; touch-action: none; }
+  #back { image-rendering: pixelated; }      /* painted at most 1600 wide: stretched in sharp pixels, not blurred */
+  .tag { position: absolute; transform: translateX(-50%); padding: 0 8px; background: #fffdf6e8; color: #2c5352; border-radius: 9px; font-size: clamp(12px, 1.3vw, 18px); pointer-events: none; white-space: nowrap; }
+  .tag.lv-gold { background: linear-gradient(#fff3b0, #ffd23f) !important; color: #5a4208 !important; box-shadow: 0 0 0 1.5px #b88a00 !important; }
+  .tag.lv-rainbow { background: linear-gradient(90deg, #ffb3c7, #ffe08a, #b8f0c8, #a8d8ff, #d9c2ff) !important; color: #1b1530 !important; box-shadow: 0 0 0 1.5px #1b1530 !important; }
+  .tag.lv-galaxy { background: radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 75% 60%, #fff 0 1px, transparent 2px), linear-gradient(90deg, #2a1a5e, #5b2a86, #1f3a8a) !important;
+                   color: #fff6c9 !important; box-shadow: 0 0 0 1.5px #ffd93b, 0 0 8px #c5a3ff !important; }
+  .bubble { position: absolute; transform: translate(-50%, -100%); max-width: 46%; padding: 6px 14px; background: #fff; color: #2c5352; border-radius: 16px; box-shadow: 0 3px 12px #2c535240; font-size: clamp(16px, 2vw, 30px); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+  .float { position: absolute; transform: translate(-50%, 0); font-size: clamp(20px, 2.4vw, 34px); font-weight: 900; color: #fff; text-shadow: 0 1px 0 #2c5352, 0 0 4px #2c5352; pointer-events: none; animation: up 1.4s ease-out forwards; }
+  .float.combo { color: #ffd93b; font-size: clamp(30px, 4vw, 54px); }
+  @keyframes up { to { transform: translate(-50%, -80px); opacity: 0; } }
+  #banner { position: fixed; z-index: 40; left: 29%; top: 10%; border: 4px solid #2b1d52; box-shadow: 0 10px 40px #2b1d5255; transform: translateX(-50%); max-width: 54%; padding: 8px 24px; background: #fffdf6f2; border-radius: 20px; font-size: clamp(18px, 2vw, 36px); text-align: center; text-wrap: balance; }
+  #banner.big { left: 29%; top: 26%; width: max-content; max-width: 54%; padding: 14px 36px; text-align: center; font-size: clamp(28px, 3.5vw, 72px); font-weight: 900; color: #d9477e; white-space: normal; text-wrap: balance; }
+  #banner small { display: block; font-size: .42em; color: #2c5352; }
+  /* 👗 Fashion show: the walker, big, beside the runway. */
+  #fashionSpot { position: absolute; right: 2.5%; bottom: 3%; width: clamp(150px, 20vw, 240px); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; filter: drop-shadow(0 6px 12px #2c535238); }
+  #fashionSpot[hidden] { display: none; }
+  #fashionBig { width: 100%; height: auto; image-rendering: pixelated; }
+  #fashionName { padding: 4px 12px; background: #fffdf6ee; border-radius: 12px; font-size: clamp(14px, 1.5vw, 22px); color: #2c5352; white-space: nowrap; }
+  #fashionTheme { padding: 2px 10px; background: #ffe0ecee; border-radius: 10px; font-size: clamp(11px, 1.1vw, 16px); color: #6b1f45; white-space: nowrap; }
+  #closed { position: absolute; inset: 0; display: grid; place-items: center; background: #fffdf6e0; font-size: 34px; }
+  .card { padding: 8px 14px; min-height: 0; min-width: 0; overflow: hidden; }
+  .label { margin: 0 0 3px; font-size: clamp(10px, .75vw, 15px); color: #5f7c75; }
+  .address { color: #d9477e; overflow-wrap: anywhere; }
+  .goal-card { border-color: #f5b83d; background: #fff9e3; }
+  /* 💻 The board: one card for everyone here. Sized by fitBoard() so the whole class always fits. */
+  .board { min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 10px 10px; background: #fbf8ffe8; }
+  .board-top { display: flex; align-items: center; gap: 10px; padding: 0 4px 7px; font-size: clamp(12px, .84vw, 17px); min-width: 0; }
+  #counts { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: flex-end; max-height: 1.6em; overflow: hidden; }
+  .board-top h2 { flex: none; margin: 0; font-size: 1.35em; color: #2b1d52; }
+  .chip { padding: 1px .6em; border-radius: 99px; background: #e9e1ff; color: #3b2a75; white-space: nowrap; }
+  .chip.stage { background: #d8ecff; color: #164e86; } .chip.draw { background: #ffe1ee; color: #9b2560; } .chip.hang { background: #dcf5df; color: #1f6335; }
+  .chip.today { background: #fff0bd; color: #6b4b00; }
+  #people { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  #cards { flex: none; display: grid; gap: 7px; align-content: start; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: var(--row, 100px); overflow: hidden; }
+  #cards:empty { display: none; }
+  #folds { flex: none; display: flex; flex-direction: column; gap: 4px; }
+  .fold-head { font-size: clamp(12px, .9vw, 18px); color: #55488a; }
+  .fold-faces { display: flex; flex-wrap: wrap; gap: 4px; }
+  .face { width: var(--face, 52px); display: grid; justify-items: center; padding: 2px; font: inherit; font-size: clamp(9px, calc(var(--face, 52px) * .2), 15px); line-height: 1.1; color: #2b1d52; background: none; border: 0; border-radius: 10px; }
+  .face[data-seat] { cursor: pointer; } .face[aria-pressed="true"] { background: #ffd27a; }
+  .face canvas { width: calc(var(--face, 52px) - 4px); aspect-ratio: 1; border-radius: 8px; background: var(--tint, #dcf5df); image-rendering: pixelated; }
+  .face span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fold.draw .face { --tint: #ffe1ee; }
+  #people .nobody { grid-column: 1 / -1; display: grid; place-items: center; text-align: center; color: #7a6f99; font-size: 22px; }
+  .kid { position: relative; min-width: 0; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .5em; padding: .25em .6em .25em .35em; text-align: left;
+    font: inherit; font-size: calc(var(--k, 1) * 16px); line-height: 1.15; color: #2b1d52; background: #fff; border: 3px solid var(--edge, #b9a8ea); border-radius: 1em; transition: background .4s, border-color .4s; }
+  .kid.stage { --edge: #6fb3f2; --tint: #d8ecff; } .kid.draw { --edge: #ff9fc4; --tint: #ffe1ee; } .kid.hang { --edge: #7fcf8f; --tint: #dcf5df; cursor: pointer; }
+  .kid[aria-pressed="true"] { box-shadow: 0 0 0 3px #f5b83d; }
+  .kid canvas { display: block; height: calc(var(--row, 100px) - 18px); max-height: 6.4em; aspect-ratio: 1; border-radius: .7em; background: var(--tint); image-rendering: pixelated; }
+  .kid-words { min-width: 0; display: grid; gap: .12em; }
+  .kid-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kid-name { display: flex; justify-content: space-between; gap: .4em; font-size: 1.12em; font-weight: 900; }
+  .kid-name span { overflow: hidden; text-overflow: ellipsis; }
+  .kid-name b { flex: none; font-size: .78em; color: #a56c00; }
+  .kid-what { font-size: .92em; color: #55488a; }
+  /* What a coder is on wraps onto a second line instead of ending in "Fi…" (big cards have the room). */
+  .kid-words > .kid-what { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .kid-what code { padding: 0 .3em; border-radius: .3em; background: #1b1330; color: #8ee06b; }
+  .kid-dots { display: flex; gap: .25em; align-items: center; min-height: .7em; }
+  .kid-dots i { flex: none; width: .7em; height: .7em; border-radius: 50%; background: #e4dcf7; }
+  .kid-dots i.got { background: #ffc93c; box-shadow: 0 0 0 2px #d99a00 inset; }
+  .kid-dots i.on { background: #fff; box-shadow: 0 0 0 .17em #2f86e0 inset; animation: kid-on 1.2s ease-in-out infinite; }
+  @keyframes kid-on { 50% { transform: scale(1.25); } }
+  .kid-lines { display: flex; gap: .18em; margin-left: auto; padding-right: .1em; }        /* one bar for each line of code the mission needs */
+  .kid-dots .kid-lines { min-width: 0; } .kid-dots .kid-lines i { animation: none; flex: 0 1 .95em; width: .95em; min-width: .3em; height: .5em; border-radius: .15em; background: #e4e0ef; box-shadow: none; }
+  .kid-dots .kid-lines i.got { background: #46a7ff; }
+  .kid-pop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; border-radius: inherit; font-size: 1.25em; font-weight: 900; text-align: center; }
+  .kid.ran { --edge: #2f86e0; background: #e8f3ff; }
+  .kid.won { --edge: #f0a800; background: #fff3c4; animation: kid-won .5s ease-out 3; }
+  .kid.won .kid-pop { display: flex; inset: auto 0 0 auto; padding: .1em .6em; border-radius: .8em 0 0 0; background: #2b1d52; color: #ffe9a8; font-size: 1em; }
+  .kid.ran .kid-pop { display: flex; inset: auto 0 0 auto; padding: .1em .6em; border-radius: .8em 0 0 0; background: #2f86e0; color: #fff; font-size: .9em; }
+  @keyframes kid-won { 50% { transform: scale(1.04); box-shadow: 0 0 22px #ffc93c; } }
+  .kid.small .kid-dots { display: none; }
+  /* 🎂 The Bakery: everyone on the Bake tab, each with their newest cake being made. It shares the right
+     column with 💻 Our coders, split by how many kids are in each (splitSide). */
+  .bakery { min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 10px 10px; background: #fff4f7e8; border-color: #8a3a5c; }
+  .bakery .board-top h2 { color: #8a3a5c; }
+  .chip.bake { background: #ffd3e1; color: #8a2752; }
+  #cakes { flex: 1; min-height: 0; display: grid; gap: 7px; align-content: start; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: var(--row, 150px); overflow: hidden; }
+  .baker { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; font-size: calc(var(--k, 1) * 15px); line-height: 1.15; color: #4a2b2e;
+    background: #fff; border: 3px solid #ff9fc4; border-radius: 1em; transition: background .4s, border-color .4s; }
+  .baker canvas { display: block; width: 100%; height: 100%; min-height: 0; background: linear-gradient(#ffe9ef 0 78%, #f3c2a8 78%); }
+  .baker-words { min-width: 0; padding: .2em .55em .3em; display: grid; gap: .08em; }
+  .baker-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .baker .kid-name b { color: #d99a00; letter-spacing: .05em; }
+  .baker .kid-what { color: #7c5a5c; }
+  .baker.ran { border-color: #ff6f9f; }
+  .baker.won { border-color: #f0a800; background: #fff3c4; animation: kid-won .5s ease-out 3; }
+  .baker .kid-pop { display: none; inset: .3em .3em auto auto; padding: .1em .55em; border-radius: .7em; font-size: .95em; }
+  .baker.ran .kid-pop { display: flex; background: #ff6f9f; color: #fff; }
+  .baker.won .kid-pop { display: flex; background: #2b1d52; color: #ffe9a8; }
+  /* 🐾 On the ranch: everyone on the Ranch tab, each card playing their newest day small, and the
+     class goal as one big bar. It shares the right column with the coders and the Bakery (splitSide). */
+  .ranchy { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; background: #f3fbe9e8; border-color: #3d6b2a; }
+  .ranchy .board-top h2 { color: #3d6b2a; }
+  .chip.ranch { background: #dcf5c8; color: #2f5a1e; }
+  .ranch-goal { flex: none; display: flex; align-items: center; gap: .6em; font-size: clamp(15px, 1.2vw, 24px); color: #2f5a1e; white-space: nowrap; }
+  .ranch-goal b { flex: none; }
+  .ranch-goal-bar { flex: 1; min-width: 60px; height: 1.1em; border: 3px solid #3d6b2a; border-radius: 99px; background: #fff; overflow: hidden; }
+  .ranch-goal-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ff7aa8, #ff4f8b); transition: width .8s; }
+  #ranches { flex: 1; min-height: 0; display: grid; gap: 7px; align-content: start; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: var(--row, 150px); overflow: hidden; }
+  .rancher { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; font-size: calc(var(--k, 1) * 15px); line-height: 1.15; color: #2f4a22;
+    background: #fff; border: 3px solid #a9d68a; border-radius: 1em; transition: background .4s, border-color .4s; }
+  .rancher canvas { display: block; width: 100%; height: 100%; min-height: 0; }
+  .rancher .baker-words { min-width: 0; padding: .2em .55em .3em; display: grid; gap: .08em; }
+  .rancher .baker-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rancher .kid-name b { color: #557a45; font-size: .85em; }
+  #ranches.narrow .kid-name b { display: none; }
+  .rancher.ran { border-color: #4caf50; }
+  .rancher.won { border-color: #f0a800; background: #fff3c4; animation: kid-won .5s ease-out 3; }
+  .rancher .kid-pop { display: none; inset: .3em .3em auto auto; padding: .1em .55em; border-radius: .7em; font-size: .95em; }
+  .rancher.ran .kid-pop { display: flex; background: #4caf50; color: #fff; }
+  .rancher.won .kid-pop { display: flex; background: #2b1d52; color: #ffe9a8; }
+  /* 🎬 Show time: the newest shows from everyone's missions, played one after the other with their code. */
+  .shows { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px; padding: 7px 10px 10px; background: #2b1d52; color: #fff; }
+  .shows-bar { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: clamp(13px, 1.05vw, 20px); }
+  .shows-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shows-bar button { flex: none; font: inherit; font-size: .8em; color: #2b1d52; border: 0; border-radius: 9px; padding: 3px 9px; background: #ffd27a; cursor: pointer; }
+  .shows-bar button[aria-pressed="false"] { background: #d9d0f0; }
+  /* One show in the strip; when the shows are big, up to four play at once (side by side, or two by two). */
+  .shows-body { min-height: 0; display: grid; gap: 12px; grid-template-columns: repeat(var(--slot-cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--slot-rows, 1), minmax(0, 1fr)); }
+  .show-slot { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 4px; }
+  .shows-body.many .slot-note { font-size: clamp(11px, .85vw, 17px); }
+  .slot-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: clamp(12px, 1vw, 21px); color: #e4dcf7; }
+  .slot-note mark { padding: 0 .3em; border-radius: .3em; background: #ffd23f; color: #1b1530; }
+  .shows.nocode .slot-note { display: none; }
+  .slot-title { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: clamp(13px, 1vw, 20px); }
+  .shows-body.many .slot-title { display: block; }
+  .shows-body.many .shows-stars { padding: 3px; font-size: clamp(12px, .95vw, 20px); }
+  .slot-body { grid-row: 2; min-width: 0; min-height: 0; display: flex; gap: 10px; justify-content: center; }      /* row 2 even when the title is hidden, or it lands in the title's small row */
+  .slot-note { grid-row: 3; }
+  .shows-stage { position: relative; flex: none; overflow: hidden; border-radius: 14px; background: #2a1140; }
+  .shows-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .shows-stars { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px; text-align: center; font-size: clamp(14px, 1.2em, 34px); font-weight: 900; color: #ffe9a8; background: #2b1d52e8; }
+  .shows-code { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 6px 8px; border-radius: 12px; background: #1b1330; font: 700 clamp(12px, 1.08vw, 22px)/1.45 ui-monospace, Menlo, Consolas, monospace; }
+  .shows-code .show-line .ln { width: 1.4em; }
+  .shows-code .show-line { gap: 6px; padding: 1px 3px; }
+  .shows.nocode .shows-code { display: none; }
+  /* The strip: where the class is, and what just happened. */
+  .now { min-height: 0; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .trail-box { min-width: 0; display: grid; grid-template-rows: auto auto; gap: 2px; padding: 4px 8px 6px; }
+  .trail-head { margin: 0 2px; font-size: clamp(12px, .95vw, 19px); color: #1f6335; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trail-head small { font-size: .8em; color: #6d6196; }
+  #trail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+  .stop { position: relative; min-width: 0; display: grid; grid-template-rows: auto auto auto; justify-items: center; text-align: center; border-radius: 10px; padding: 2px 0; background: linear-gradient(0deg, #ffe9a8 var(--done, 0%), #f3effb var(--done, 0%)); }
+  .stop.full { box-shadow: 0 0 0 2px #f0a800 inset; }
+  .stop .ic { font-size: clamp(14px, 1.3vw, 24px); line-height: 1.2; }
+  #trail.narrow .stop small { display: none; }
+  .stop small { max-width: 100%; overflow: hidden; height: 2.1em; line-height: 1.05; font-size: clamp(8px, .62vw, 14px); color: #1f6335; display: grid; align-items: center; }
+  .stop .heads { display: flex; justify-content: center; align-items: end; height: clamp(18px, 2vw, 40px); }
+  .stop .heads canvas { height: 100%; aspect-ratio: 1; margin: 0 -.35vw; image-rendering: pixelated; }
+  .stop .heads b { align-self: center; padding: 0 .4em; border-radius: 9px; background: #2b1d52; color: #fff; font-size: clamp(10px, .8vw, 15px); }
+  .boxes { min-height: 0; display: flex; gap: 10px; }
+  .boxes > .card { flex: 1 1 0; }
+  .boxes > .feed-card { flex: 1.5 1 0; display: flex; flex-direction: column; }
+  .boxes > #jobsCard { flex: 1.5 1 0; }     /* wider, so two jobs share a row and the little lines under them fit in the card */
+  #jobsCard #jobs { display: flex; flex-wrap: wrap; gap: 0 14px; line-height: 1.2; }
+  #jobsCard #jobs ~ .label:not([hidden]) { display: inline; margin-right: 10px; line-height: 1.15; }
+  @media (max-width: 1400px) { #jobsCard #jobs { font-size: 11.5px; line-height: 1.1; } #jobsCard .label { margin-bottom: 1px; } #jobsCard #jobs ~ .label:not([hidden]) { line-height: 1.05; } }
+  @media (max-width: 1400px) { #jobsCard #petLine { display: none !important; } #jobsCard { padding-top: 5px; padding-bottom: 3px; } #jobsCard #jobs { font-size: 11px; line-height: 1.05; } }     /* a smaller screen: the jobs, the chests and the snowman are what fits */
+  @media (max-width: 1250px) { #jobsCard #muralLine, #jobsCard #jobsDone { display: none !important; } #jobsCard #jobs { font-size: 11px; } }     /* 🧰 ❄️ 🖼️ 🐾 the little lines share a row or two: four rows of them fell off the bottom of the card */
+  #raceCard:not([hidden]) ~ #jobsCard { display: none; }
+  /* 🏛️ Pet Hall: the class's most special pets, one per student, with their owners. */
+  .boxes > #hallCard { flex: 1.3 1 0; }
+  #hallCard .label small { color: #6d6196; font-weight: 700; }
+  #hall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 6px; }
+  .hall-pet { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px; min-width: 0; padding: 2px 4px; border-radius: 9px; background: #f6f2ff; box-shadow: inset 0 0 0 2px var(--rar, #ddd); }
+  .hall-pet canvas { height: clamp(22px, 2.4vw, 44px); image-rendering: pixelated; }
+  .hall-pet span { min-width: 0; display: grid; font-size: clamp(9px, .7vw, 14px); line-height: 1.1; }
+  .hall-pet b, .hall-pet small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .hall-pet.rar-mythic { background: linear-gradient(90deg, #ffe0ea, #fff3cc, #e0ffe8, #e0f0ff, #f3e0ff); }
+  .hall-pet .n1 { filter: drop-shadow(0 0 3px #3ff0ff); } .hall-pet .n2 { filter: drop-shadow(0 0 3px #ff4fd8) drop-shadow(0 0 5px #ffe14d); }
+  .rar-common { --rar: #a99fc8; } .rar-uncommon { --rar: #4fc46a; } .rar-rare { --rar: #5ab8ff; } .rar-epic { --rar: #c46bff; } .rar-legendary { --rar: #ffb547; } .rar-mythic { --rar: #ff5fa8; }
+  @media (max-width: 1250px) { #hallCard { display: none !important; } }      /* a game on now needs the room */
+  .code .room { grid-area: auto; order: -1; }
+  .code .shows-code { font-size: clamp(14px, 1.35vw, 26px); } .code .shows-body.many .shows-code { font-size: clamp(11px, .95vw, 19px); } .code .shows-bar { font-size: clamp(15px, 1.35vw, 26px); }
+  .code .world, .code #places, .code #placeTag, .code #followTag, .code #camWord { display: none; }
+  @media (max-width: 1250px), (max-height: 640px) {
+    .stop small { display: none; }
+    .page { grid-template-rows: auto minmax(0, 1fr) clamp(120px, 24vh, 200px); gap: 8px; padding: 8px; }
+    .card { padding: 4px 9px; } #feed, #jobs { font-size: 12px; }
+    #next { display: none; }
+  }
+  #ideaBig { position: fixed; inset: 0; z-index: 56; display: flex; align-items: center; justify-content: center; background: #1b153099; pointer-events: none; }
+  #ideaBig[hidden] { display: none; }
+  #ideaBig > div { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 80vw; padding: 28px 48px; border-radius: 28px;
+                   background: #fffdf6; border: 6px solid #7a3fe4; box-shadow: 0 18px 60px #0008; }
+  #ideaBig small { font-size: clamp(18px, 2vw, 34px); font-weight: 800; color: #7a3fe4; }
+  #ideaBig b { font-size: clamp(40px, 5.5vw, 96px); color: #3b1f6b; line-height: 1.05; text-align: center; }
+  #ideaBig span { font-size: clamp(18px, 2.2vw, 38px); font-weight: 700; color: #3b1f6b; text-align: center; }
+  #ideaBig pre { margin: 6px 0 0; padding: 14px 22px; border-radius: 14px; background: #1b1530; color: #e8f5ff; font: 700 clamp(18px, 2.1vw, 36px)/1.35 ui-monospace, monospace; }
+  /* 🐛 Bug of the day: the code big, line numbers to vote for, then the answer */
+  #bdBig { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; background: #1b1530cc; pointer-events: none; }
+  #bdBig[hidden] { display: none; }
+  #bdBig > div { max-width: 88vw; padding: 24px 40px; border-radius: 28px; background: #fffdf6; border: 6px solid #e0245e; box-shadow: 0 18px 60px #0008; color: #3b1f6b; }
+  #bdBig h2 { margin: 0 0 4px; font-size: clamp(26px, 3.2vw, 54px); }
+  #bdBig .ask { margin: 0 0 14px; font-size: clamp(18px, 2vw, 34px); font-weight: 800; color: #7a3fe4; }
+  #bdBig .row { display: flex; align-items: center; gap: 18px; margin: 6px 0; padding: 6px 18px; border-radius: 14px; background: #1b1530; color: #e8f5ff;
+                font: 700 clamp(20px, 2.6vw, 46px)/1.3 ui-monospace, monospace; }
+  #bdBig .row i { font-style: normal; color: #9b93b8; min-width: 1.5em; }
+  #bdBig .row code { white-space: pre; flex: 1; }
+  #bdBig .row small { font: 800 clamp(16px, 1.8vw, 30px) system-ui, sans-serif; color: #ffd27a; }
+  #bdBig .row.bug { background: #4a1530; outline: 5px solid #e0245e; }
+  #bdBig .bd-body { display: flex; gap: 22px; align-items: center; }
+  #bdRows { flex: 1; min-width: 0; }
+  #bdHost { width: min(36vw, 560px); aspect-ratio: 16 / 9; }
+  #bdBig .fix { margin: 14px 0 0; font-size: clamp(18px, 2.1vw, 36px); font-weight: 800; }
+  #bdBig .fix code { background: #e6f7e9; color: #1d6b34; padding: 2px 10px; border-radius: 8px; }
+  /* ⛳ Shortest code: a few working answers side by side, names when the teacher shows them */
+  /* 🧩 the class puzzle: lines placed so far, the shuffled ones left with how many picked each */
+  #cpBig { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; background: #1b1530cc; pointer-events: none; }
+  #cpBig[hidden] { display: none; }
+  #cpBig > div { width: min(88vw, 1100px); max-height: 94vh; overflow: hidden; padding: 22px 36px; border-radius: 28px; background: #fffdf6; border: 6px solid #2f7de0; box-shadow: 0 18px 60px #0008; color: #3b1f6b; }
+  #cpBig h2 { margin: 0; font-size: clamp(26px, 3vw, 50px); }
+  #cpBig .ask { margin: 4px 0 10px; font-size: clamp(18px, 2vw, 34px); font-weight: 800; color: #2f7de0; }
+  #cpPlaced { margin: 0 0 10px; padding: 10px 18px; min-height: 1.4em; border-radius: 14px; background: #1b1530; color: #e8f5ff; font: 800 clamp(20px, 2.4vw, 40px)/1.3 ui-monospace, monospace; white-space: pre; }
+  #cpWrong { margin: 0 0 8px; font-size: clamp(18px, 2vw, 32px); font-weight: 900; color: #e0245e; }
+  #cpWrong:empty, #cpPlaced:empty { display: none; }
+  .cp-tile { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; padding: 6px 14px; border: 3px solid #3b1f6b; border-radius: 12px; background: #fff8e1; }
+  .cp-tile code { flex: none; min-width: 9em; font: 800 clamp(18px, 2.1vw, 36px) ui-monospace, monospace; white-space: pre; }
+  .cp-tile i { height: 22px; border-radius: 11px; background: #2f7de0; transition: width .4s; }
+  .cp-tile b { font-size: clamp(18px, 2vw, 32px); }
+  .cp-tile.shake { animation: cp-shake .5s 2; border-color: #e0245e; }
+  @keyframes cp-shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+  #cpMore { margin: 6px 0 0; font-size: clamp(16px, 1.6vw, 28px); font-weight: 800; }
+  /* 🧪 the teacher's line, big, at the bottom so the class can still see the map */
+  #lsBig { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); z-index: 54; pointer-events: none; }
+  #lsBig[hidden] { display: none; }
+  #lsBig > div { min-width: min(70vw, 800px); max-width: 94vw; padding: 16px 30px; border-radius: 24px; background: #1b1530; border: 5px solid #ffd27a; box-shadow: 0 14px 50px #0008; color: #e8f5ff; text-align: center; }
+  #lsBig small { display: block; font-size: clamp(14px, 1.4vw, 24px); font-weight: 800; color: #ffd27a; }
+  #lsLine { display: block; margin: 6px 0; font: 900 clamp(26px, 3.4vw, 60px) ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #lsSaid { margin: 0; font-size: clamp(22px, 2.6vw, 46px); font-weight: 900; }
+  #lsSaid.bad { color: #ffb3b3; font-size: clamp(16px, 1.8vw, 30px); }
+  #swBig { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; background: #1b1530cc; pointer-events: none; }
+  #swBig[hidden] { display: none; }
+  #swBig > div { max-width: 94vw; padding: 22px 34px; border-radius: 28px; background: #fffdf6; border: 6px solid #2f9e6a; box-shadow: 0 18px 60px #0008; color: #3b1f6b; }
+  #swBig h2 { margin: 0 0 4px; font-size: clamp(26px, 3.2vw, 54px); }
+  #swBig .ask { margin: 0 0 14px; font-size: clamp(18px, 2vw, 32px); font-weight: 800; color: #2f9e6a; }
+  #swRow { display: flex; gap: 18px; align-items: flex-start; }
+  #swRow > div { flex: 1; min-width: 0; }
+  #swRow pre { margin: 0; padding: 12px 16px; border-radius: 14px; background: #1b1530; color: #e8f5ff; font: 700 clamp(14px, 1.6vw, 30px)/1.35 ui-monospace, monospace; white-space: pre-wrap; }
+  #swRow b { display: block; margin: 8px 0 0; font-size: clamp(18px, 2vw, 34px); }
+  /* ⌨️ Symbol race: one class total, no names */
+  /* 🐲 The Bug monster: a small bar that stays in the corner, and a big card when it comes, is hit hard, or falls */
+  body.monster-on { --monster-h: clamp(38px, 5.5vh, 64px); }
+  body.monster-on .page { height: calc(100vh - var(--monster-h)); }      /* the page makes room: the bar covers nothing */
+  #monsterBar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--monster-h); z-index: 50; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 16px; background: #2b1d52; color: #fff; font-weight: 800; font-size: clamp(15px, 1.5vw, 28px); }
+  #monsterBar[hidden], #monsterBig[hidden] { display: none; }
+  #monsterBar .face { font-size: 1.6em; line-height: 1; }
+  #monsterBar.hit .face { animation: monsterShake .5s; }
+  #monsterBar .track { flex: 0 1 50vw; height: .8em; border-radius: 999px; background: #ffffff33; overflow: hidden; }
+  #monsterBar .track i { display: block; height: 100%; background: #ff5d73; border-radius: 999px; transition: width .6s; }
+  @keyframes monsterShake { 20% { transform: translateX(-8px) rotate(-12deg); } 50% { transform: translateX(8px) rotate(10deg); } 80% { transform: translateX(-4px); } }
+  #monsterBig { position: fixed; inset: 0; z-index: 56; display: flex; align-items: center; justify-content: center; background: #1b1530cc; pointer-events: none; }
+  #monsterBig > div { min-width: min(80vw, 900px); padding: 26px 44px; border-radius: 28px; background: #fffdf6; border: 6px solid #ff5d73; box-shadow: 0 18px 60px #0008; color: #3b1f6b; text-align: center; }
+  #monsterBig b { display: block; font-size: clamp(80px, 12vw, 220px); line-height: 1.1; }
+  #monsterBig h2 { margin: 0; font-size: clamp(26px, 3.2vw, 54px); }
+  #monsterBig p { margin: 8px 0 0; font-size: clamp(18px, 2.1vw, 36px); font-weight: 800; }
+  #srBig { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; background: #1b1530cc; pointer-events: none; }
+  #srBig[hidden] { display: none; }
+  #srBig > div { min-width: min(80vw, 900px); padding: 26px 44px; border-radius: 28px; background: #fffdf6; border: 6px solid #7a3fe4; box-shadow: 0 18px 60px #0008; color: #3b1f6b; text-align: center; }
+  #srBig h2 { margin: 0; font-size: clamp(26px, 3.2vw, 54px); }
+  #srTotal { display: block; margin: 6px 0; font-size: clamp(70px, 11vw, 200px); line-height: 1; color: #7a3fe4; }
+  #srBig p { margin: 6px 0; font-size: clamp(18px, 2.1vw, 36px); font-weight: 800; }
+  #srMissing code { margin: 0 6px; padding: 2px 12px; border-radius: 10px; background: #1b1530; color: #ffd27a; font: 900 clamp(24px, 3vw, 52px) ui-monospace, monospace; }
+  #goalDone { position: fixed; inset: 0; z-index: 57; display: flex; align-items: center; justify-content: center; background: #1b153099; pointer-events: none; }
+  #goalDone[hidden] { display: none; }
+  #goalDone > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 50px; border-radius: 28px; background: #fffdf6; border: 6px solid #f5b83d;
+                    box-shadow: 0 18px 60px #0008; animation: goal-pop .6s cubic-bezier(.3,1.6,.5,1) both; }
+  #goalDone b { font-size: clamp(48px, 7vw, 120px); color: #d9477e; line-height: 1; }
+  #goalDoneWhat { font-size: clamp(22px, 2.6vw, 44px); font-weight: 900; color: #2c5352; text-align: center; }
+  @keyframes goal-pop { from { transform: scale(.4); opacity: 0; } }
+  #goalName { font-size: clamp(14px, 1.05vw, 21px); line-height: 1.15; font-weight: 900; color: #2c5352; }
+  .goal-bar { height: clamp(8px, .8vw, 14px); margin: 4px 0 3px; border-radius: 7px; background: #f3e6c4; overflow: hidden; }
+  .goal-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd27a, #f59e3d); transition: width .6s; }
+  #goalCount { font-size: clamp(12px, .85vw, 17px); font-weight: 800; color: #7a6a40; }
+  .today-card { flex: 1.2 1 0; border-color: #7fcf8f; background: #effaf0; }
+  #todayNums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: baseline; }
+  #todayNums span { line-height: 1.15; min-width: 0; overflow: hidden; font-size: clamp(11px, .8vw, 17px); color: #2c5352; }     /* "6 programs work" wraps, not "6 programs …" */
+  #todayNums b { font-size: clamp(16px, min(1.7vw, 2.9vh), 38px); color: #1f6335; }
+  #todayNums .none { grid-column: 1 / -1; }
+  #todayNums .none { color: #5f7c75; }
+  #feed li.coding { color: #164e86; }
+  #feed { margin: 0; padding: 0; list-style: none; font-size: clamp(12px, .85vw, 17px); font-weight: 700; overflow: hidden; flex: 1; columns: 2; column-gap: 16px; }
+  #feed li { margin-bottom: 4px; break-inside: avoid; }
+  #raceCard { background: #f3ecff; color: #3b1f6b; }
+  #raceCard[hidden] { display: none; }
+  #raceJob { font-size: clamp(15px, 1.1vw, 22px); font-weight: 900; line-height: 1.2; }
+  #raceCode { margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; background: #27303f; color: #e9f1e2; font: 700 15px/1.35 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  #raceCode[hidden] { display: none; }
+  #raceWho { margin-top: 4px; font-size: clamp(12px, .85vw, 16px); font-weight: 700; }
+  #jobs { display: grid; gap: 1px; font-size: clamp(12px, .85vw, 16px); }
+  /* 🎬 Big screen: one student's Free stage show, full size, over the world. */
+  #arcadeShow { position: fixed; inset: 0; z-index: 51; display: flex; align-items: center; justify-content: center; padding: 14px; background: #1b1530dd; }
+  #arcadeShow .bigshow-body { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+  .arcade-show-stage { aspect-ratio: 4 / 3; background: #0d0b1a; }
+  .arcade-show-stage iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .arcade-show-side { font: 700 clamp(16px, 1.5vw, 24px)/1.4 system-ui, sans-serif; }
+  .arcade-show-side ol { margin: 6px 0 0; padding-left: 1.4em; }
+  #bigShow { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 14px; background: #1b1530dd; }
+  .bigshow-card { width: min(96vw, 1320px); max-height: 96vh; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: #fffdf6; border-radius: 22px; box-shadow: 0 18px 60px #0008; }
+  .bigshow-bar { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+  .bigshow-bar h2 { flex: 1; margin: 0; font-size: clamp(24px, 3vw, 42px); line-height: 1.1; color: #2c5352; }
+  .bigshow-bar button { font: inherit; font-size: clamp(16px, 1.5vw, 24px); font-weight: 900; padding: 7px 16px; border: 3px solid #2c5352; border-radius: 14px; background: #ffd27a; color: #2c5352; cursor: pointer; }
+  .bigshow-bar button:hover { background: #ffe4a3; }
+  #bigShowSound { background: #bfe3dc; }
+  .bigshow-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; min-height: 0; }
+  .bigshow-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; background: #2a1140; }
+  .bigshow-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .bigshow-code { position: relative; min-height: 0; max-height: calc(96vh - 130px); overflow: auto; padding: 10px 12px; border-radius: 14px; background: #1f1933; color: #f4efff;
+                  font: 700 clamp(15px, 1.45vw, 24px)/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  .show-line { display: flex; gap: 10px; padding: 1px 6px; border-radius: 7px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .show-line .ln { flex: none; width: 2.2em; text-align: right; color: #8f88ab; user-select: none; }
+  .show-line .tx { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .show-line.run { background: #ffd23f; color: #1b1530; }
+  .show-line.run .ln { color: #5a4208; }
+  .hl-k { color: #ff9ecb; font-weight: 700; } .hl-c { color: #8ee06b; } .hl-s { color: #ffd98a; } .hl-n { color: #9fd6ff; } .hl-h { color: #8f88ab; }
+  .show-line.run .hl-k, .show-line.run .hl-c, .show-line.run .hl-s, .show-line.run .hl-n, .show-line.run .hl-h { color: #1b1530; }
+  /* 🧩 A problem several students have: one big card the teacher talks over. No names. */
+  #lesson { position: fixed; inset: 0; z-index: 56; display: flex; align-items: center; justify-content: center; padding: 16px; background: #1b1530dd; }
+  #lesson[hidden] { display: none; }
+  .lesson-card { width: min(92vw, 1400px); display: flex; flex-direction: column; gap: 18px; padding: 26px 36px 30px; background: #fffdf6; border-radius: 26px; box-shadow: 0 18px 60px #0008; }
+  .lesson-bar { display: flex; align-items: center; gap: 14px; }
+  .lesson-bar h2 { flex: 1; margin: 0; font-size: clamp(28px, 3.4vw, 60px); line-height: 1.05; color: #d9477e; }
+  #lessonClose { font: inherit; font-size: clamp(18px, 1.7vw, 30px); font-weight: 900; padding: 8px 20px; border: 3px solid #2c5352; border-radius: 14px; background: #ffd27a; color: #2c5352; cursor: pointer; }
+  #lessonText { margin: 0; font-size: clamp(30px, 3.6vw, 68px); font-weight: 900; line-height: 1.25; color: #1b1530; }
+  #lessonText code { padding: 0 .25em; border-radius: 10px; background: #1f1933; color: #ffd27a; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  #lessonLine { margin: 0; font-size: clamp(22px, 2.4vw, 44px); font-weight: 800; color: #57506e; }
+  #lessonLine code { padding: .1em .4em; border-radius: 10px; background: #1f1933; color: #f4efff; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  .lesson-foot { margin: 0; font-size: clamp(20px, 2vw, 36px); font-weight: 800; color: #2c5352; }
+  /* 📋 Today's recap: the end-of-lesson celebration, full size over the world. */
+  #recap { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 10px; background: #1b1530dd; }
+  .recap-card { width: min(97vw, 1900px); height: min(94vh, 1040px); display: flex; flex-direction: column; gap: 8px; padding: 10px 18px 12px; background: #fffdf6; border-radius: 26px; box-shadow: 0 18px 60px #0008; }
+  .recap-bar { display: flex; align-items: center; gap: 14px; min-height: 54px; }
+  .recap-bar h2 { flex: none; margin: 0; font-size: clamp(28px, 3.3vw, 56px); line-height: 1.05; color: #d9477e; }
+  #recapDay { flex: 1; font-size: clamp(16px, 1.6vw, 30px); color: #7a6a40; }
+  #recapClose { font: inherit; font-size: clamp(18px, 1.7vw, 30px); font-weight: 900; padding: 8px 20px; border: 3px solid #2c5352; border-radius: 14px; background: #ffd27a; color: #2c5352; cursor: pointer; }
+  #recapClose:hover { background: #ffe4a3; }
+  .recap-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; }
+  .recap-tiles { min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr);   /* thirds, so a quiet day has no tall empty boxes */ gap: 10px; }
+  .recap-tile { min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 10px 12px; border-radius: 18px; background: #fff7d6; border: 4px solid #f5b83d; }
+  .recap-tile .ic { font-size: clamp(24px, 2.7vw, 46px); line-height: 1; }
+  .recap-tile .big { font-size: clamp(34px, 4.4vw, 78px); font-weight: 900; line-height: .95; color: #d9477e; }
+  .recap-tile .nm { font-size: clamp(14px, 1.2vw, 23px); color: #2c5352; line-height: 1.15; }
+  .recap-tile .note { font-size: clamp(12px, 1vw, 19px); color: #7a6a40; line-height: 1.2; }
+  .recap-tile.games { grid-column: span 2; }
+  .recap-tile.games .big { font-size: clamp(24px, 2.8vw, 44px); }
+  .recap-tile.empty { grid-column: 1 / -1; background: #e9f7ef; border-color: #8fd0c8; }
+  .recap-tile.empty .nm { font-size: clamp(18px, 1.7vw, 30px); }
+  .recap-chapters { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: flex-end; }
+  .recap-chapters span { display: inline-flex; flex-direction: column; align-items: center; font-size: clamp(20px, 2vw, 34px); line-height: 1; }
+  .recap-chapters small { margin-top: 3px; font-size: .42em; color: #5f7c75; }
+  .recap-games { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: clamp(14px, 1.25vw, 22px); color: #2c5352; }
+  .recap-games span { white-space: nowrap; }
+  .recap-side { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .recap-party, .recap-shouts { border-radius: 18px; padding: 10px 14px; min-height: 0; }
+  .recap-party { background: #f3ecff; border: 4px solid #b79ae8; }
+  .recap-shouts { flex: 1; overflow: hidden; background: #e9f7ef; border: 4px solid #8fd0c8; }
+  .recap-party h3, .recap-shouts h3 { margin: 0 0 5px; font-size: clamp(18px, 1.9vw, 34px); color: #2c5352; }
+  .recap-party p { margin: 3px 0 0; font-size: clamp(13px, 1.15vw, 21px); line-height: 1.25; }
+  .recap-party .track { height: clamp(14px, 1.4vw, 24px); }
+  .recap-party .track i { transition: none; }
+  .recap-party .unlocks { color: #7a6a40; }
+  .recap-shouts ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: clamp(2px, .55vh, 9px);
+                     font-size: clamp(16px, 1.7vw, 30px); line-height: 1.22; color: #2c5352; }
+  .recap-shouts li { overflow-wrap: anywhere; }
+  .recap-shouts .none { margin: 4px 0 0; font-size: clamp(14px, 1.25vw, 22px); color: #5f7c75; }
+  .recap-foot { margin: 0; text-align: center; font-size: clamp(13px, 1.15vw, 20px); color: #5f7c75; }
+  #parkPill { padding: 3px 12px; border: 3px solid #1b1530; border-radius: 14px; background: #fff3dc; font-size: .85em; font-weight: 900; white-space: nowrap; color: #1b1530; }
+  #parkPill[hidden] { display: none; }
+  @media (max-width: 1250px) { #parkPill { display: none; } }
+  .tag[data-title]:not([data-title=""])::after { content: attr(data-title); display: block; margin: 0 -7px; padding: 0 6px 1px; border-radius: 0 0 8px 8px; background: #5b2a86; color: #fff; font-size: .82em; line-height: 1.25; text-align: center; -webkit-text-fill-color: #fff; }
+  #rushPill { padding: 3px 14px; border: 3px solid #1b1530; border-radius: 14px; font-size: .95em; font-weight: 900; text-align: center; color: #1b1530;
+    background: linear-gradient(90deg, #ffd23f, #fff6c2, #ffd23f); background-size: 200% 100%; animation: rush-shine 1.4s linear infinite; }
+  #rushPill[hidden] { display: none; }
+  @keyframes rush-shine { to { background-position: -200% 0; } }
+  .snow-pets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .snow-pets canvas { width: 34px; height: auto; image-rendering: pixelated; }
+  #snowCard { background: linear-gradient(135deg, #e6f6ff, #ffffff); }
+  /* 🎁 Presents from ej, opened one student at a time (server.py ej_gifts_open). */
+  #ejGifts { position: fixed; inset: 0; z-index: 56; display: flex; flex-direction: column; color: #fff; overflow: hidden;
+             background: radial-gradient(ellipse at 50% 60%, #3a2c8f 0%, #1b1550 55%, #0d0a2b 100%); font-family: system-ui, sans-serif; }
+  #ejGifts.hanukkah { background: radial-gradient(ellipse at 50% 60%, #3d7be8 0%, #1d3f99 55%, #0c1f55 100%); }
+  #ejGifts[hidden] { display: none; }
+  .ejg-bar { display: flex; align-items: center; gap: 14px; padding: 14px 22px 0; }
+  .ejg-bar h2 { margin: 0; flex: 1; font-size: clamp(24px, 2.6vw, 48px); color: #ffd93b; text-shadow: 0 3px 0 #0006; }
+  #ejgCount { font-size: clamp(18px, 1.8vw, 32px); font-weight: 800; opacity: .85; }
+  .ejg-bar button { font: inherit; font-size: clamp(16px, 1.5vw, 26px); font-weight: 900; padding: 6px 16px; border: 3px solid #1b1530; border-radius: 14px; background: #ffd27a; color: #1b1530; cursor: pointer; }
+  .ejg-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vh; min-height: 0; position: relative; cursor: pointer; }
+  #ejgFor { font-size: clamp(36px, 5.2vw, 104px); font-weight: 900; text-align: center; line-height: 1.05; text-shadow: 0 5px 0 #0007; }
+  #ejgFor small { display: block; font-size: .4em; font-weight: 800; color: #ffe9a8; }
+  .ejg-stage { position: relative; height: 46vh; width: 80vw; display: flex; align-items: center; justify-content: center; }
+  .ejg-box { position: relative; width: 30vh; height: 26vh; margin-top: 8vh; border-radius: 1.5vh; background: var(--paper); box-shadow: 0 2vh 0 #0005, inset 0 -2vh 0 #0003;
+             animation: ejgDrop .8s cubic-bezier(.3, 1.6, .5, 1) both; transition: opacity .3s, transform .3s; }
+  .ejg-box::before { content: ""; position: absolute; left: calc(50% - 2.2vh); top: 0; bottom: 0; width: 4.4vh; background: var(--ribbon); }
+  .ejg-lid { position: absolute; left: -2vh; right: -2vh; top: -6vh; height: 6.5vh; border-radius: 1.2vh; background: var(--paper); box-shadow: inset 0 -1vh 0 #0003; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .5s; }
+  .ejg-lid::before { content: ""; position: absolute; left: calc(50% - 2.2vh); top: 0; bottom: 0; width: 4.4vh; background: var(--ribbon); }
+  .ejg-lid::after { content: "🎀"; position: absolute; left: 50%; top: -7vh; transform: translateX(-50%); font-size: 9vh; }
+  .ejg-box .ejg-sym { position: absolute; top: 50%; transform: translateY(-50%); font-size: 6vh; color: var(--ribbon); }
+  .ejg-box .ejg-sym.l { left: 2.4vh; } .ejg-box .ejg-sym.r { right: 2.4vh; }
+  .ejg-box.shake { animation: ejgShake .45s ease-in-out 2; }
+  .ejg-box.shake2 { animation: ejgShake .3s ease-in-out 4; filter: drop-shadow(0 0 4vh var(--glow, #fff8)); }
+  .ejg-box.open { transform: scale(.85) translateY(10vh); opacity: 0; }
+  .ejg-box.open .ejg-lid { transform: translateY(-30vh) rotate(-25deg); opacity: 0; }
+  @keyframes ejgDrop { from { transform: translateY(-80vh) scale(.6); } to { transform: none; } }
+  @keyframes ejgShake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg) scale(1.04); } 75% { transform: rotate(9deg) scale(1.04); } }
+  /* What came out: 🐾 the pet, 🛹 the ride and 🏠 the room, popping out one after another. */
+  .ejg-got { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 1.6vw; padding-top: 4vh; }
+  .ejg-card, .ejg-plus { opacity: 0; transform: scale(.3) translateY(10vh); transition: opacity .3s, transform .6s cubic-bezier(.3, 1.6, .5, 1); }
+  .ejg-card.show, .ejg-plus.show { opacity: 1; transform: none; }
+  .ejg-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .8vh; min-width: 22vw; min-height: 40vh; padding: 1.5vh 1.6vw; border-radius: 3vh; background: #ffffff14;
+              box-shadow: 0 0 0 .6vh var(--rar, #fff6), 0 0 8vh var(--rar, #fff3); }
+  .ejg-card canvas { flex: none; image-rendering: pixelated; animation: ejgBob 1.2s ease-in-out infinite; max-width: 26vw; object-fit: contain; }
+  .ejg-pet canvas { height: 22vh; } .ejg-pet.size-huge canvas { height: 26vh; } .ejg-pet.size-titanic canvas { height: 29vh; }
+  .ejg-pet canvas.n1 { filter: drop-shadow(0 0 1vh #3ff0ff) drop-shadow(0 0 2.5vh #3ff0ff); }
+  .ejg-ride canvas { height: 22vh; animation-delay: .2s; }
+  .ejg-room .ejg-icon { flex: none; font-size: 17vh; line-height: 1.15; animation: ejgBob 1.2s ease-in-out .4s infinite; }
+  .ejg-card b { font-size: clamp(22px, 2.3vw, 46px); text-align: center; line-height: 1.1; }
+  .ejg-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: .5vw; }
+  .ejg-tag { font-size: clamp(14px, 1.4vw, 28px); font-weight: 900; padding: .15em .7em; border-radius: 99px; background: var(--rar, #fff); color: #1b1530; white-space: nowrap; }
+  .ejg-tag.rainbow, .ejg-pet.rar-mythic .ejg-tag.rar { background: linear-gradient(90deg, #ff5f7a, #ffb547, #ffe14d, #4fc46a, #5ab8ff, #c46bff); }
+  .ejg-pet.rar-mythic { --rar: #ff8fc7; animation: ejgRainbow 1.5s linear infinite; }
+  @keyframes ejgRainbow { from { box-shadow: 0 0 0 .7vh #ff5f7a, 0 0 9vh #ff5f7a; } 33% { box-shadow: 0 0 0 .7vh #ffe14d, 0 0 9vh #ffe14d; } 66% { box-shadow: 0 0 0 .7vh #5ab8ff, 0 0 9vh #5ab8ff; } to { box-shadow: 0 0 0 .7vh #ff5f7a, 0 0 9vh #ff5f7a; } }
+  .ejg-plus { font-size: 8vh; font-weight: 900; color: #ffd93b; }
+  .ejg-got.four { gap: .8vw; } .ejg-got.four .ejg-card { min-width: 17vw; max-width: 21vw; min-height: 36vh; padding: 1.2vh 1vw; }
+  .ejg-got.four .ejg-plus { font-size: 5vh; } .ejg-got.four canvas { height: 17vh; max-width: 18vw; } .ejg-got.four .ejg-icon { font-size: 14vh; }
+  .ejg-got.four b { font-size: clamp(18px, 1.9vw, 38px); }
+  .ejg-icon.gold { filter: sepia(1) saturate(4) hue-rotate(5deg) drop-shadow(0 0 2vh #ffd93b); }
+  /* 🌈 the big words for a rare thing: MYTHIC! SHINY! NEON! TITANIC! LEGENDARY RIDE! */
+  #ejgCall { position: absolute; left: 0; right: 0; top: -1vh; display: flex; justify-content: center; gap: 1vw; pointer-events: none; z-index: 2; }
+  #ejgCall span { font-size: clamp(24px, 2.8vw, 56px); font-weight: 900; color: #fff; white-space: nowrap; padding: .05em .5em; border-radius: 2vh; background: var(--c, #ffb547); box-shadow: 0 .6vh 0 #0006;
+                  animation: ejgCall .7s cubic-bezier(.3, 1.8, .5, 1) var(--at, 0s) both, ejgCallOut .5s calc(var(--at, 0s) + 2.4s) forwards; transform-origin: center; }
+  @keyframes ejgCallOut { to { opacity: 0; transform: translateY(-3vh) scale(.8); } }
+  #ejgCall span.rainbow { background: linear-gradient(90deg, #ff5f7a, #ffb547, #ffe14d, #4fc46a, #5ab8ff, #c46bff); }
+  @keyframes ejgCall { from { transform: scale(0) rotate(-12deg); } to { transform: none; } }
+  #ejGifts.flash::after { content: ""; position: absolute; inset: 0; pointer-events: none; animation: ejgFlash 1.4s ease-out forwards;
+                          background: linear-gradient(120deg, #ff5f7a88, #ffb54788, #ffe14d88, #4fc46a88, #5ab8ff88, #c46bff88); }
+  @keyframes ejgFlash { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes ejgBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5vh); } }
+  .ejg-bits { position: absolute; inset: 0; pointer-events: none; }
+  .ejg-bits i { position: absolute; top: 45%; left: 50%; font-style: normal; font-size: 5vh; animation: ejgFly 1.8s ease-out forwards; }
+  @keyframes ejgFly { from { transform: translate(-50%, -50%) scale(.3); opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)) scale(1); opacity: 0; } }
+  #ejgFoot { padding: 0 22px 12px; text-align: center; font-size: clamp(14px, 1.3vw, 24px); opacity: .7; }
+  .ejg-all { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(23vw, 440px), max-content)); justify-content: center; gap: 1.4vh 1.2vw; width: 96vw; max-height: 72vh; overflow: auto; }
+  #ejGifts.all #ejgFoot { visibility: hidden; }
+  /* 📺 A present a kid opened themselves (server.py board_open_add): a card at the bottom of the board. */
+  #openCard { position: fixed; left: 50%; bottom: 3vh; z-index: 54; transform: translateX(-50%); display: flex; align-items: center; gap: 1.6vw; min-width: min(60vw, 1100px); max-width: 92vw;
+              padding: 1.6vh 2vw; border: .5vh solid #1b1530; border-radius: 3vh; background: #fffdf6; box-shadow: 0 1vh 0 #1b1530, 0 2vh 6vh #0006; font-family: system-ui, sans-serif;
+              animation: openIn .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+  #openCard[hidden] { display: none; }
+  #openCard.out { animation: openOut .4s ease-in forwards; }
+  @keyframes openIn { from { transform: translate(-50%, 30vh); } to { transform: translate(-50%, 0); } }
+  @keyframes openOut { to { transform: translate(-50%, 30vh); opacity: 0; } }
+  .open-pic { position: relative; flex: none; width: 15vh; height: 15vh; display: grid; place-items: center; }
+  .open-box { width: 11vh; height: 9vh; margin-top: 3vh; border-radius: 1vh; background: var(--paper); position: relative; animation: ejgShake .35s ease-in-out 3; }
+  .open-box::before { content: ""; position: absolute; left: calc(50% - 1vh); top: 0; bottom: 0; width: 2vh; background: var(--ribbon); }
+  .open-box::after { content: "🎀"; position: absolute; left: 50%; top: -5vh; transform: translateX(-50%); font-size: 5vh; }
+  .open-pic canvas, .open-pic .open-icon { max-width: 15vh; max-height: 15vh; image-rendering: pixelated; animation: ejgCall .6s cubic-bezier(.3, 1.8, .5, 1) both; }
+  .open-icon { font-size: 11vh; line-height: 1; }
+  .open-words { min-width: 0; color: #1b1530; }
+  .open-words b { display: block; font-size: clamp(22px, 2.6vw, 52px); line-height: 1.1; }
+  .open-words span { display: block; font-size: clamp(16px, 1.6vw, 32px); font-weight: 700; color: #6d6196; }
+  #openCard.hanukkah { background: #eef4ff; border-color: #2f6fe4; box-shadow: 0 1vh 0 #2f6fe4, 0 2vh 6vh #0006; }
+  .ejg-all.many { grid-template-columns: repeat(auto-fit, minmax(min(18.4vw, 360px), 1fr)); gap: .8vh .6vw; max-height: 76vh; }
+  .ejg-all.many div { padding: .5vh .6vw; } .ejg-all.many canvas { height: 5vh; }
+  .ejg-all.many b { font-size: clamp(13px, 1.2vw, 24px); } .ejg-all.many small { font-size: clamp(10px, .85vw, 16px); }
+  #ejGifts.all.big #ejgFor { font-size: clamp(28px, 3.4vw, 68px); }
+  #ejGifts.all .ejg-stage { height: auto; }
+  .ejg-all div { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 .8vw; padding: 1vh 1vw; border-radius: 2vh; background: #ffffff1a; box-shadow: inset 0 0 0 .4vh var(--rar, #fff4); }
+  .ejg-all canvas { grid-row: span 2; height: 7vh; image-rendering: pixelated; }
+  .ejg-all b { font-size: clamp(16px, 1.6vw, 30px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ejg-all small { font-size: clamp(12px, 1.1vw, 20px); opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <div class="meter-row"><span class="logo">🎨 Pixel Pals</span><span class="py-tag">🐍 Learning Python<span id="todayPy" hidden></span></span><span class="join">Join in: <span class="address" id="address"></span></span>
+    <span class="party" title="🎉 Class party"><span>🎉</span><div class="track"><i id="bar"></i></div><span id="words"></span></span><span id="next"></span>
+    <span id="parkPill" hidden></span><div id="rushPill" role="status" hidden></div>
+    <div class="views" id="views" role="group" aria-label="What is big on this screen"><button data-big="auto">✨ Auto</button><button data-big="turns" title="Hang out, Shows and the Gallery take turns, 40 seconds each">🔁 Take turns</button><button data-big="hang">🌳 Hang out</button><button data-big="code">🎬 Shows</button><button data-big="gallery">🖼️ Gallery</button><button id="turnNext" hidden title="Skip to the next screen">⏭</button></div></div>
+  <section class="room" id="roomBox"><div class="screen" id="host"><canvas id="back" aria-hidden="true"></canvas><canvas id="stage" aria-label="Everyone's pals, hanging out"></canvas>
+    <div id="placeTag" hidden></div><div id="followTag" hidden></div><button id="savePhoto" hidden>💾 Save the photo</button><div id="places"></div><span id="camWord"></span>
+    <div id="fashionSpot" hidden><canvas id="fashionBig" aria-label="The walker, up close"></canvas><div id="fashionName"></div><div id="fashionTheme"></div></div>
+    <div id="closed" hidden>The Hang out is closed for now.</div></div>
+    <div class="world">
+      <div class="cam"><button id="camLeft" aria-label="Move the camera left">◀ Left</button><button id="camRight" aria-label="Move the camera right">Right ▶</button><button id="camAuto">🎬 Auto</button><button id="camMural" aria-label="Look at the class mural">🖼️ Mural</button><select id="camFollow" aria-label="Follow one student with the camera"></select></div>
+      <div id="map" aria-label="Map of the world. Click to move the camera."></div>
+    </div></section>
+  <div class="side" id="side">
+    <section class="panel board" id="coders" aria-label="Everyone here"><div class="board-top"><h2>💻 Our coders</h2><span id="counts"></span></div><div id="people"><div id="cards"></div><div id="folds"></div></div></section>
+    <section class="panel bakery" id="bakery" aria-label="Everyone baking in the Cake Shop" hidden><div class="board-top"><h2>🎂 In the Bakery</h2><span id="bakeCount"></span></div><div id="cakes"></div></section>
+    <section class="panel ranchy" id="ranchy" aria-label="Everyone on their Creature Ranch" hidden><div class="board-top"><h2>🐾 On the ranch</h2><span id="ranchCount"></span></div>
+      <div class="ranch-goal" id="ranchGoal"><b id="ranchGoalWords"></b><div class="ranch-goal-bar"><i id="ranchGoalBar"></i></div></div><div id="ranches"></div></section>
+    <section class="panel shows" id="shows" aria-label="Shows from everyone's missions">
+      <div class="shows-bar"><b id="showTitle">🎬 Show time!</b><button id="showCode" aria-pressed="true">💻 Code</button><button id="showNext">Next ⏭</button></div>
+      <div class="shows-body" id="showsBody"></div>
+    </section>
+  </div>
+  <div class="strip" id="strip">
+    <div class="now">
+      <div class="panel trail-box"><p class="trail-head">🐍 Our Python path <small>· where everyone is · gold fills up as the class gets past</small></p><div id="trail" aria-label="Where the class is in the missions"></div></div>
+      <div class="boxes">
+        <div class="card today-card" id="todayCard"><p class="label">📈 Today in Python</p><div id="todayNums"></div></div>
+        <div class="card goal-card" id="goalCard" hidden><p class="label">🎯 Class goal</p><div id="goalName"></div>
+          <div class="goal-bar"><i id="goalBar"></i></div><div id="goalCount"></div></div>
+        <div class="card goal-card" id="teamCard" hidden><p class="label">🏆 Class goal: together</p><div id="teamName"></div>
+          <div class="goal-bar"><i id="teamBar"></i></div><div id="teamCount"></div></div>
+        <div class="card" id="raceCard" hidden><p class="label" id="raceLabel">💻 Code race</p><div id="raceJob"></div><pre id="raceCode" hidden></pre><div id="raceWho"></div></div>
+        <div class="card goal-card" id="snowCard" hidden><p class="label">❄️ Snow Day presents</p><div id="snowCount"></div>
+          <div class="goal-bar"><i id="snowBar"></i></div><div id="snowPets" class="snow-pets"></div></div>
+        <div class="card" id="jobsCard" hidden><p class="label">🎯 Today's jobs (all 3 open a 🎁)<b id="jobsDone"></b></p><div id="jobs"></div><p class="label" id="chestLine" hidden></p><p class="label" id="snowLine" hidden></p><p class="label" id="muralLine" hidden></p><p class="label" id="petLine" hidden></p></div>
+        <div class="card" id="hallCard" hidden><p class="label">🏛️ Pet Hall <small>· the class's most special pets · 🌈 Mythic 🟧 Legendary 🟪 Epic 🟦 Rare</small></p><div id="hall"></div></div>
+        <div class="card feed-card"><p class="label">Just now</p><ul id="feed"></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="banner" hidden></div>
+<div id="galleryBig" hidden aria-live="polite">
+  <div class="gb-stage"><figure class="gb-slide"><span class="gb-fav" hidden>🌟 Class favourite</span><span class="gb-fav gb-theme" hidden></span><canvas id="gbPic" aria-label="A drawing from the class"></canvas>
+    <figcaption><b id="gbTitle"></b><span id="gbBy"></span></figcaption></figure></div>
+  <div class="gb-side"><h2>🖼️ Our gallery</h2><p>Give ⭐ to friends' drawings: 🎨 Draw → 🖼️ Class gallery</p><div id="gbFavs"></div><div id="gbDots"></div></div>
+</div>
+<div id="turnTag" hidden></div>
+<div id="bigShow" hidden>
+  <div class="bigshow-card">
+    <div class="bigshow-bar">
+      <h2 id="bigShowTitle">🎬 A show</h2>
+      <button id="bigShowSound" type="button" hidden>🔊 Click for sound</button>
+      <button id="bigShowClose" type="button">✕ Close</button>
+    </div>
+    <div class="bigshow-body">
+      <div class="bigshow-stage" id="bigShowHost"><canvas id="bigShowStage" aria-label="The student's show on the theatre stage"></canvas></div>
+      <div class="bigshow-code" id="bigShowCode" aria-label="The show's code. The line that is running is lit up."></div>
+    </div>
+  </div>
+</div>
+<div id="arcadeShow" hidden>
+  <div class="bigshow-card">
+    <div class="bigshow-bar">
+      <h2 id="arcadeShowTitle">🕹️ A game</h2>
+      <button id="arcadeShowAgain" type="button">▶ Play again</button>
+      <button id="arcadeShowClose" type="button">✕ Close</button>
+    </div>
+    <div class="bigshow-body">
+      <div class="bigshow-stage arcade-show-stage"><iframe id="arcadeShowFrame" sandbox="allow-scripts" src="/pixel/arcade/frame" title="The game"></iframe></div>
+      <div class="bigshow-code arcade-show-side" id="arcadeShowScores"></div>
+    </div>
+  </div>
+</div>
+<div id="ideaBig" role="status" hidden><div><small>📅 Today's idea</small><b id="ideaName"></b><span id="ideaLearn"></span><pre id="ideaCode"></pre></div></div>
+<div id="bdBig" role="status" hidden><div><h2 id="bdTitle"></h2><p class="ask" id="bdAsk"></p>
+  <div class="bd-body"><div id="bdRows"></div><div class="shows-stage" id="bdHost" hidden><canvas id="bdStage" aria-label="The fixed program playing"></canvas></div></div>
+  <p class="fix" id="bdFix" hidden></p></div></div>
+<div id="swBig" role="status" hidden><div><h2 id="swTitle"></h2><p class="ask" id="swAsk"></p><div id="swRow"></div></div></div>
+<div id="cpBig" role="status" hidden><div><h2 id="cpTitle"></h2><p id="cpJob" class="ask"></p><pre id="cpPlaced"></pre><p id="cpWrong"></p><div id="cpTiles"></div><p id="cpMore"></p></div></div>
+<div id="lsBig" role="status" hidden><div><small>🧪 Let's try one line of Python</small><code id="lsLine"></code><p id="lsSaid"></p></div></div>
+<div id="monsterBar" role="status" hidden><span class="face">🐲</span><span>Bug monster</span><div class="track"><i id="monsterFill"></i></div><span id="monsterWords"></span></div>
+<div id="monsterBig" role="status" hidden><div><b id="monsterFace">🐲</b><h2 id="monsterTitle"></h2><p id="monsterMore"></p></div></div>
+<div id="srBig" role="status" hidden><div><h2 id="srTitle"></h2><b id="srTotal"></b><p id="srMore"></p><p id="srMissing"></p></div></div>
+<div id="goalDone" role="status" hidden><div><b>🎉 We did it!</b><span id="goalDoneWhat"></span></div></div>
+<div id="lesson" role="dialog" aria-modal="true" aria-labelledby="lessonTitle" hidden>
+  <div class="lesson-card">
+    <div class="lesson-bar"><h2 id="lessonTitle">🧩 A tricky one!</h2><button id="lessonClose" type="button">✕ Close</button></div>
+    <p id="lessonText"></p>
+    <p id="lessonLine" hidden>One of our lines: <code></code></p>
+    <p class="lesson-foot">🐣 Pip says: find that line in your code, fix it, and press Show time! again. Everyone gets this one at first. 💪</p>
+  </div>
+</div>
+<div id="recap" role="dialog" aria-modal="true" aria-label="Today's recap" hidden>
+  <div class="recap-card">
+    <div class="recap-bar">
+      <h2>📋 Today's recap</h2>
+      <span id="recapDay"></span>
+      <button id="recapClose" type="button">✕ Close</button>
+    </div>
+    <div class="recap-body">
+      <div class="recap-tiles" id="recapTiles"></div>
+      <div class="recap-side">
+        <div class="recap-party" id="recapParty"></div>
+        <div class="recap-shouts" id="recapShouts"></div>
+      </div>
+    </div>
+    <p class="recap-foot">Well done, everyone! Press ✕ Close when you're ready. This closes by itself after 2 minutes.</p>
+  </div>
+</div>
+<div id="openCard" role="status" hidden><div class="open-pic" id="openPic"></div><div class="open-words" id="openWords"></div></div>
+<div id="ejGifts" role="dialog" aria-modal="true" aria-label="Presents being opened" hidden>
+  <div class="ejg-bar"><h2 id="ejgTitle">🎁 Presents from ej!</h2><span id="ejgCount"></span>
+    <button id="ejgPause" type="button">⏸ Pause</button><button id="ejgNext" type="button">Next ⏭</button><button id="ejgClose" type="button">✕ Close</button></div>
+  <div class="ejg-main" id="ejgMain"><div id="ejgFor"></div><div class="ejg-stage" id="ejgStage"></div><div class="ejg-bits" id="ejgBits"></div></div>
+  <p id="ejgFoot">Click the screen to open it faster · ⏭ Next goes to the next one</p>
+</div>
+<script src="/pixel/art.js"></script>
+<script src="/pixel/rig.js"></script>
+<script src="/pixel/items.js"></script>
+<script src="/pixel/park.js"></script>
+<script src="/pixel/magic.js"></script>
+<script src="/pixel/stage.js"></script>
+<script src="/pixel/island.js"></script>
+<script src="/pixel/hangout.js"></script>
+<script src="/cake/render.js"></script>
+<script src="/pixel/ranch.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = value => String(value).replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
+// ⚡ The projector paints the Hang out 20 times a second, at most 1600 pixels wide (5× the art), and
+// lets the screen stretch it: a 4K screen drawing it full size 30 times a second ran the laptop hot.
+const SHOW_GAP = 50;
+const stage = PalStage.create($("stage"), $("host"), {gap: SHOW_GAP});
+// 🏛️ The Pet Hall card: redrawn only when the pets in it change.
+let hallKey = null;
+function paintHall(hall) {
+  const key = JSON.stringify(hall || []);
+  if (key === hallKey) return;
+  hallKey = key;
+  $("hallCard").hidden = !(hall && hall.length);
+  if (!hall || !hall.length) return;
+  const sizeIcon = {titanic: "🦕", huge: "🐘", tiny: "🐭"};
+  $("hall").innerHTML = hall.map((p, i) => `<div class="hall-pet rar-${p.rarity}"><canvas data-i="${i}"${p.glow ? ` class="n${p.glow}"` : ""}></canvas>` +
+    `<span><b>${p.first ? "🥇" : ""}${p.shiny ? "✨" : ""}${p.glow ? (p.glow > 1 ? "🌟" : "💡") : ""}${sizeIcon[p.size] || ""} ${esc(p.name)}</b><small>${esc(p.owner)}</small></span></div>`).join("");
+  $("hall").querySelectorAll("canvas").forEach(cv => {
+    const p = hall[+cv.dataset.i], img = PalStage.petPicture(p.kind, 1, p.shiny);
+    if (!img) return;
+    cv.width = img.width * 3; cv.height = img.height * 3;
+    const g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, cv.width, cv.height);
+  });
+}
+const PIP = {size: 16, speed: 4, palette: ["#1b1530", "#ff8fc7"], names: [], frames: [Array.from(
+  PixelArt.fromRows(PixelArt.STARTERS.Bean), n => n < 0 ? "." : n === PixelArt.INK ? "0" : "1").join("")]};
+
+function fit() {
+  const room = document.querySelector(".room").getBoundingClientRect(), bar = $("page").classList.contains("code") ? 0 : 80;
+  $("host").style.width = Math.max(60, Math.floor(Math.min(room.width, (room.height - bar) * 16 / 9))) + "px";
+}
+new ResizeObserver(fit).observe(document.querySelector(".room"));
+
+let bannerTimer = 0;
+function banner(html, ms, big) {
+  $("banner").innerHTML = html;
+  $("banner").className = big ? "big" : "";
+  $("banner").hidden = false;
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { $("banner").hidden = true; }, ms);
+}
+stage.setPal(PIP);
+stage.fresh();
+stage.state.visible = false;
+stage.state.soft = true;
+stage.state.scene = "park";
+stage.roomHooks({everySound: true});
+
+// ---- The camera: Auto goes to whoever's up to something, or you can drive -------------------
+// ❄️ Snow Day: how many presents are open, and every pet that hatched out of one, newest last.
+let snowPetsKey = "";
+function paintSnowGifts(g) {
+  $("snowCard").hidden = !g || !g.of;
+  if (!g || !g.of) return;
+  $("snowCount").innerHTML = `🎁 <b>${g.opened}</b> of ${g.of} opened${g.opened >= g.of ? " · everyone! 🎉" : ""}`;
+  $("snowBar").style.width = Math.round(100 * g.opened / g.of) + "%";
+  const key = g.pets.join();
+  if (key === snowPetsKey) return;
+  snowPetsKey = key;
+  const box = $("snowPets");
+  box.innerHTML = "";
+  for (const kind of g.pets.slice(-16)) {
+    const img = PalStage.petPicture(kind, 1);
+    if (!img) continue;
+    const cv = document.createElement("canvas");
+    cv.width = img.width * 3; cv.height = img.height * 3;
+    const c = cv.getContext("2d");
+    c.imageSmoothingEnabled = false;
+    c.drawImage(img, 0, 0, cv.width, cv.height);
+    box.appendChild(cv);
+  }
+}
+const PLACE_W = PalStage.W, PLACE_WORD = {home: "🏠 Home", park: "🌳 Park", field: "⚽ Play field", beach: "🏖️ Beach", night: "🌙 Night", snowy: "⛄ Snowy hill", candy: "🍭 Candy land", space: "🚀 Space", sea: "🌊 Under the sea", petpark: "🐾 Pet Park", market: "🛒 Market", street: "🛍️ Market Street", artpark: "🎨 Art Park", studio: "📸 Photo studio", photowall: "🖼️ Photo wall", court: "⚖️ Court room", pizza: "🍕 Pizza place", school: "🏫 School", doctor: "🩺 Pal doctor", workshop: "🎅 Santa's workshop", museum: "🏛️ Museum", village: "❄️ Snow Village", cavern: "💎 Crystal cave", funpark: "🎡 Fun Park"};
+const cam = {mode: "auto", seat: null, x: 0, moveOn: 0, loc: 0};
+// 🌳 The Park is in the middle of the Hang out (server.py hang_places): looking outside starts there, where the mural is.
+let worldPlaces = [];
+const parkX = () => Math.max(0, worldPlaces.indexOf("park")) * PLACE_W;
+/** 🎡 What the class is building, always on the top row. */
+// ⏱️ The teacher's class timer, big in a corner of the projector, and what comes next.
+const SHOW_THEN = {hang: "🎉 Hang out", code: "💻 Coding", stop: "🧹 Pack up"};
+let showTimer = null, showTimerEnds = 0;
+function paintShowTimer() {
+  let el = document.getElementById("showTimer");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "showTimer";
+    el.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:41;padding:10px 20px;border:4px solid #1b1530;border-radius:22px;background:#fffdf6;font:900 34px system-ui,sans-serif;box-shadow:0 5px 0 #1b1530;text-align:center";
+    document.body.appendChild(el);
+  }
+  el.hidden = !showTimer;
+  if (!showTimer) return;
+  const left = Math.max(0, Math.ceil((showTimerEnds - Date.now()) / 1000));
+  el.style.background = left && left <= 120 ? "#fff3c4" : "#fffdf6";
+  el.innerHTML = left ? `⏱️ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}<div style="font-size:18px">then ${SHOW_THEN[showTimer.then] || ""}</div>`
+                      : `${SHOW_THEN[showTimer.then] || "⏱️"} time!`;
+}
+setInterval(() => fetch("/pixel/rush").then(r => r.json()).then(o => {
+  showTimer = o.timer || null;
+  if (showTimer) showTimerEnds = Date.now() + showTimer.left * 1000;
+}).catch(() => {}), 5000);
+setInterval(paintShowTimer, 1000);
+
+// 🐞 Bug swarm: how many the class has caught, on top of the Hang out picture.
+function paintSwarm(sw) {
+  let el = document.getElementById("swarmBar");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "swarmBar";
+    el.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:40;padding:8px 18px;border:3px solid #1b1530;border-radius:99px;background:#ffe39a;font:900 22px system-ui,sans-serif;box-shadow:0 4px 0 #1b1530";
+    document.body.appendChild(el);
+  }
+  el.hidden = !sw;
+  if (sw) el.textContent = sw.done ? `🫙 Swarm caught! ${sw.of} / ${sw.of}` : `🐞 Bug swarm: ${sw.caught} / ${sw.of} caught · ${Math.floor(sw.left / 60)}:${String(sw.left % 60).padStart(2, "0")} left`;
+}
+function paintPark(park) {
+  stage.state.park = park || null;
+  if (!park) return;
+  $("parkPill").hidden = !park.next;
+  if (park.next) $("parkPill").textContent = `${park.rides[park.next].icon} ${park.name} 🧱 ${park.have} / ${park.need}`;
+}
+let people = [], homeName = "", homeRooms = [], homeData = null, watcher = null, game = null;
+let muralChangedAt = 0, muralShowNext = 0, lastMuralKey = "";     // 🖼️ gentle Auto visits, at most every 45 s
+// Which place the screen shows: 0 is outside, any other number is someone's home.
+function lookAt(loc) {
+  if (loc === cam.loc) return;
+  cam.loc = loc;
+  if (!loc) cam.x = parkX();
+  if (watcher) watcher.now();
+}
+const crew = () => stage.state.room || [];
+const worldWide = () => (stage.state.places || ["park"]).length * PLACE_W;
+const keepIn = x => Math.max(0, Math.min(worldWide() - PLACE_W, x));
+stage.state.camera = () => {
+  // 🐾 A Pet race on Auto: watch the leading pet run, not the pals waiting at the start line.
+  const g = stage.state.game;
+  if (cam.mode === "auto" && !cam.loc && g && g.kind === "petrace" && g.phase === "playing") {
+    const pets = crew().filter(m => m.pet && g.joined.includes(m.seat)).map(m => m.pet.x);
+    if (pets.length) return Math.max(...pets) - PLACE_W * .6;
+  }
+  const who = cam.mode !== "free" && crew().find(m => m.seat === cam.seat);
+  const x = who ? who.x - PLACE_W / 2 : cam.x;
+  if (!homeData) return x;
+  // In a home, the camera keeps to the rooms side by side on the floor it's looking at.
+  const [first, last] = PalHang.homeRun(homeData, who ? who.x : x + PLACE_W / 2);
+  return Math.max(first * PLACE_W, Math.min((last + 1) * PLACE_W - PLACE_W, x));
+};
+function drive(x) { cam.mode = "free"; cam.x = keepIn(x); paintWorld(); }
+function followSeat(seat) {
+  const m = people.find(m => m.seat === seat);
+  cam.mode = "follow"; cam.seat = seat;
+  if (m) lookAt(m.loc);
+  paintWorld();
+}
+function goAuto() { cam.mode = "auto"; cam.moveOn = 0; paintWorld(); }
+// 📷 Follow: the camera stays on one student wherever they go, homes too, until Auto or driving.
+function keepFollowing() {
+  if (cam.mode !== "follow") return;
+  const m = people.find(m => m.seat === cam.seat);
+  if (!m) { goAuto(); return; }          // they left the Hang out
+  lookAt(m.loc);
+}
+// Auto takes turns with everyone, inside the homes too.
+function autoLook(now) {
+  if (cam.mode !== "auto") return;
+  // 🖼️ The mural changed in the last 20 s: give it one calm look, at most every 45 s.
+  if (now > muralShowNext && muralChangedAt && now - muralChangedAt < 20000 && now >= cam.moveOn) {
+    cam.seat = null; cam.x = parkX(); cam.moveOn = now + 9000; muralShowNext = now + 45000;
+    lookAt(0);
+    return;
+  }
+  if (!people.length) return;
+  if (game && game.phase === "playing" && (game.kind === "tag" || game.kind === "hide") && people.some(m => m.seat === game.it)) {
+    cam.seat = game.it;     // a chase is best watched from the chaser
+    lookAt(0);
+    return;
+  }
+  if (game && game.phase === "playing" && game.kind === "draw" && people.some(m => m.seat === game.drawer)) {
+    cam.seat = game.drawer;     // 🎨 the easel is in the Park, next to whoever is drawing
+    lookAt(0);
+    return;
+  }
+  if (game && game.kind === "fashion" && (game.phase === "dressing" || game.phase === "runway")) {
+    lookAt(0);                  // 👗 the runway is in the Park: keep the walker in view
+    const walker = people.find(m => m.seat === game.walker);
+    if (walker) cam.seat = walker.seat;
+    return;
+  }
+  if (now < cam.moveOn) return;
+  const at = people.findIndex(m => m.seat === cam.seat), next = people[(at + 1) % people.length];
+  cam.seat = next.seat;
+  lookAt(next.loc);
+  cam.moveOn = now + 8000;
+}
+const SHOW_THESE = ["mymove", "toy", "five", "found", "go", "rest", "move", "fx"];
+// Class-wide moments that Auto must chase, even when it is looking into a home.
+// A game start or a Pal ball goal says so with event.moment instead of a kind.
+const MOMENT_THESE = ["mymove", "shower", "party", "photo", "birthday"];
+let momentQueue = [];
+const isMoment = e => !!e.moment || MOMENT_THESE.includes(e.kind);
+function momentPlace(e) {
+  if (e.kind === "birthday") return {loc: 0, x: typeof e.x === "number" ? e.x : null};
+  // A photo looks at the runway or the line-up, not at whoever is first outside.
+  if (e.kind === "photo") return {loc: 0, x: typeof e.x === "number" ? e.x : null};
+  if (e.kind === "openhouse") return {loc: e.home, seat: e.host};
+  if (e.kind === "shower") {                 // the stars land outside, wherever the first one falls
+    const star = (e.stars || [])[0];
+    return {loc: 0, x: star ? star.x : null};
+  }
+  if (e.moment === "goal") return {loc: 0, x: typeof e.x === "number" ? e.x : null};
+  if (e.moment === "game") {                 // games are outside, and the host is a good place to watch
+    const who = people.find(m => m.seat === e.focus);
+    return {loc: 0, seat: who && !who.loc ? who.seat : null};
+  }
+  if (e.kind === "party") return {loc: 0};
+  const who = people.find(m => m.seat === e.seat);
+  if (who) return {loc: who.loc, seat: who.seat};
+  return {loc: typeof e.loc === "number" ? e.loc : 0};
+}
+function noteMoment(e) {
+  if (!isMoment(e) || cam.mode !== "auto") return false;
+  const place = momentPlace(e);
+  // A party with nobody outside stays where it is: the pals in the home can party too.
+  if (e.kind === "party" && place.loc === 0 && cam.loc !== 0 && !people.some(m => !m.loc)) return false;
+  const moved = cam.loc !== place.loc;
+  if (place.seat != null) cam.seat = place.seat;
+  else if (typeof place.x === "number") { cam.seat = null; cam.x = keepIn(place.x - PLACE_W / 2); }
+  else {
+    const first = people.find(m => m.loc === place.loc);
+    cam.seat = first ? first.seat : null;
+  }
+  lookAt(place.loc);
+  cam.moveOn = performance.now() + 8000;
+  // Changing place asks for a fresh snapshot, so the moment's own moves and
+  // effects are played again on the pals in the new place.
+  if (moved) momentQueue.push({e, at: performance.now()});
+  return moved;
+}
+function playQueuedMoments() {
+  const now = performance.now(), keep = [];
+  for (const item of momentQueue) {
+    if (now - item.at < 6000 && (item.e.loc == null || item.e.loc === cam.loc)) stage.roomApply(item.e, true);
+    else if (now - item.at < 6000) keep.push(item);
+  }
+  momentQueue = keep;
+}
+function autoNotice(e) {
+  const now = performance.now();
+  if (cam.mode === "auto" && e.kind === "danceparty") {      // a dance party is worth a look straight away
+    cam.seat = e.seats[0];
+    cam.moveOn = now + 8000;
+    return;
+  }
+  if (cam.mode !== "auto" || !SHOW_THESE.includes(e.kind) || now < cam.moveOn - 5000) return;     // at least 3 seconds on each person
+  cam.seat = e.seat;
+  cam.moveOn = now + 8000;
+}
+// Names on the map, left to right. One that would sit on the name before it goes up a row.
+function mapNames(list, wide) {
+  const px = $("map").clientWidth || 1, rows = [-1e9, -1e9];
+  return list.slice().sort((a, b) => a.x - b.x).map(m => {
+    const at = Math.max(2, Math.min(98, m.x / wide * 100)), half = (m.name.length * 7 + 14) / px * 50;
+    const row = rows[0] <= at - half ? 0 : rows[1] <= at - half ? 1 : rows[0] < rows[1] ? 0 : 1;
+    rows[row] = at + half;
+    return `<span class="who" style="left:${at}%;bottom:${5 + row * 18}px">${esc(m.name)}</span>`;
+  }).join("");
+}
+function paintWorld() {
+  const places = stage.state.places || ["park"], wide = worldWide(), left = stage.state.camX || 0, list = crew();
+  // Only replace a list when it really changed: rebuilding every 250 ms threw away
+  // a click or a keyboard focus that landed at the wrong moment.
+  // In a home, the map has a cell for each spot in the house plan: a room's name, or empty.
+  const mapWord = text => { const [icon, ...rest] = text.split(" "); return `<b>${icon}</b> <span>${rest.join(" ")}</span>`; };      // a narrow box shows only the icon
+  const mapTitle = (p, i) => p === "home" ? esc(homeRooms[homeData ? PalHang.roomAtSlot(homeData, i) : i] || homeName) : esc((PLACE_WORD[p] || "").split(" ").slice(1).join(" "));
+  const mapHtml = places.map((p, i) => `<div class="place" title="${mapTitle(p, i)}">${mapWord(p === "home" ? `🏠 ${esc(homeRooms[homeData ? PalHang.roomAtSlot(homeData, i) : i] || homeName)}` : PLACE_WORD[p] || "")}</div>`).join("") +
+    `<div class="view" style="left:${left / wide * 100}%;width:${PLACE_W / wide * 100}%"></div>` +
+    mapNames(list, wide);
+  if ($("map").innerHTML !== mapHtml) $("map").innerHTML = mapHtml;
+  const homes = [...new Map(people.filter(m => m.loc).map(m => [m.loc, m.home])).entries()];
+  const placesHtml = `<button data-loc="0" aria-pressed="${!cam.loc}">🌳 Outside (${people.filter(m => !m.loc).length})</button>` +
+    homes.map(([loc, name]) => `<button data-loc="${loc}" aria-pressed="${cam.loc === loc}">🏠 ${esc(name)} (${people.filter(m => m.loc === loc).length})</button>`).join("");
+  if ($("places").innerHTML !== placesHtml) $("places").innerHTML = placesHtml;
+  $("placeTag").hidden = !cam.loc;
+  $("placeTag").textContent = cam.loc ? `🏠 ${homeName}'s home` : "";
+  $("camAuto").setAttribute("aria-pressed", cam.mode === "auto");
+  const who = list.find(m => m.seat === cam.seat);
+  $("camWord").textContent = cam.mode === "free" ? "You're driving" : who ? `Watching ${who.name}` : "";
+  const following = cam.mode === "follow" && people.find(m => m.seat === cam.seat), pick = $("camFollow");
+  const options = `<option value="">📷 Follow someone…</option>` + people.slice().sort((a, b) => a.name.localeCompare(b.name))
+    .map(m => `<option value="${m.seat}">📷 ${esc(m.name)}</option>`).join("");
+  if (pick.dataset.options !== options && document.activeElement !== pick) { pick.innerHTML = options; pick.dataset.options = options; }     // not while it's open
+  if (document.activeElement !== pick) pick.value = following ? String(following.seat) : "";
+  pick.classList.toggle("on", !!following);
+  $("followTag").hidden = !following;
+  $("followTag").textContent = following ? `📷 Following ${following.name}` : "";
+}
+setInterval(() => { keepFollowing(); autoLook(performance.now()); paintWorld(); }, 250);
+$("camFollow").addEventListener("change", e => { if (e.target.value) followSeat(+e.target.value); else goAuto(); });
+$("camLeft").addEventListener("click", () => drive((stage.state.camX || 0) - PLACE_W / 2));
+$("camRight").addEventListener("click", () => drive((stage.state.camX || 0) + PLACE_W / 2));
+$("camAuto").addEventListener("click", goAuto);
+$("camMural").addEventListener("click", () => {
+  cam.mode = "free"; cam.seat = null; cam.x = parkX();
+  lookAt(0); paintWorld();
+});
+$("map").addEventListener("click", e => {
+  const r = $("map").getBoundingClientRect();
+  drive((e.clientX - r.left) / r.width * worldWide() - PLACE_W / 2);
+});
+// click, not pointerdown: a keyboard press (Enter on a focused button) must work too.
+$("people").addEventListener("click", e => { const b = e.target.closest("[data-seat]"); if (b) { bigPick("hang"); followSeat(+b.dataset.seat); } });
+$("places").addEventListener("click", e => {
+  const b = e.target.closest("[data-loc]");
+  if (!b) return;
+  lookAt(+b.dataset.loc);
+  cam.mode = "free"; cam.x = +b.dataset.loc ? 0 : parkX();
+  paintWorld();
+});
+let dragFrom = null;
+$("stage").addEventListener("pointerdown", e => { dragFrom = {px: e.clientX, x: stage.state.camX || 0}; $("stage").setPointerCapture(e.pointerId); });
+$("stage").addEventListener("pointermove", e => {
+  if (dragFrom) drive(dragFrom.x - (e.clientX - dragFrom.px) / $("stage").getBoundingClientRect().width * PLACE_W);
+});
+$("stage").addEventListener("pointerup", () => { dragFrom = null; });
+addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") drive((stage.state.camX || 0) + (e.key === "ArrowLeft" ? -80 : 80));
+});
+// 🌲 Tree Lane on the board: only the trees of kids who are on now. The room sends every tree; the
+// board's own poll (/pixel/class lane_on) says whose are on, and the world is drawn from the ones left.
+let laneAll = [], laneOn = null;
+Object.defineProperty(stage.state, "lane", {configurable: true, enumerable: true,
+  get: () => laneOn ? laneAll.filter(r => laneOn.has(r.id)) : laneAll, set: rows => { laneAll = rows || []; }});
+PalHang.start($("back"), () => stage.state, {gap: SHOW_GAP, maxRatio: 1, maxW: 1600});
+watcher = PalStage.follow(stage, {everySound: true, loc: () => cam.loc, onState(data) {
+  people = data.people || [];
+  homeName = data.home ? data.home.name : "";
+  homeRooms = data.home ? data.home.rooms.map(r => r.name) : [];
+  homeData = data.home || null;
+  if (data.world) worldPlaces = data.world;
+  stage.state.birthday = data.birthday || null;
+  if (data.members) playQueuedMoments();       // the new place is here: play the moment it jumped for
+  if (cam.loc && !people.some(m => m.loc === cam.loc)) lookAt(0);     // everyone left that home
+  $("closed").hidden = data.open;
+  $("bar").style.width = Math.min(100, data.meter.points / data.meter.goal * 100) + "%";
+  $("words").textContent = `${data.meter.points} of ${data.meter.goal}`;
+  $("next").textContent = data.meter.next ? `Next: ${data.meter.next}` : "Next: a party!";
+  game = data.game;
+  paintGame(data.game);
+  const jobs = (data.class_jobs || []).map(([icon, words]) => `<span>${icon} ${esc(words)}</span>`).join("");
+  $("jobsCard").hidden = !jobs || !data.open;
+  $("jobsDone").textContent = data.jobs_done ? ` · ✅ ${data.jobs_done} done` : "";
+  // 🧰 Code chests: drawn in the world with what each asks for, and how many opened each today.
+  stage.state.tinkers = data.tinkers || [];
+  stage.state.cave = data.cave || null;
+  stage.state.swarm = data.swarm || null;
+  paintSwarm(data.swarm);
+  paintPark(data.park);
+  stage.state.chests = (data.chests || []).filter(c => (data.world || []).includes(c.place));
+  const opened = stage.state.chests.reduce((n, c) => n + c.count, 0);
+  $("chestLine").hidden = !opened;
+  $("chestLine").textContent = `🧰 Chests coded open today: ${opened}`;
+  // ❄️ The Snow Village: the class tree and the snowman everyone rolls together.
+  stage.state.snowman = data.snowman || null;
+  stage.state.snow = !!data.snow;          // ❄️ Snow Day
+  paintSnowGifts(data.snow_gifts);
+  if (data.tree) stage.state.tree = data.tree;
+  if (data.lane) stage.state.lane = data.lane;          // 🌲 Tree Lane (only the kids on now show: laneOn)
+  $("snowLine").hidden = !data.snowman;
+  if (data.snowman) $("snowLine").textContent = `❄️ Snowman ${data.snowman.balls} of ${data.snowman.need} · ⛄ built today: ${data.snowman.built} · 🎄 on the tree: ${(stage.state.tree || []).length}`;
+  // 🖼️ The class mural: note a change for Auto, and say how big it has got.
+  const mural = stage.state.mural, muralKey = mural ? mural.grid + "|" + mural.who : "";
+  if (!lastMuralKey) lastMuralKey = muralKey;
+  else if (muralKey && muralKey !== lastMuralKey) { lastMuralKey = muralKey; muralChangedAt = performance.now(); }
+  const muralTotal = mural ? [...mural.who].filter(ch => ch !== ".").length : 0;
+  $("muralLine").hidden = !muralTotal;
+  if (muralTotal) $("muralLine").textContent = `🖼️ Class mural: ${muralTotal} square${muralTotal === 1 ? "" : "s"} painted`;
+  // 🐾 The class's pets, and the most loved one (by its owner's Hang out name, so Hide names still hides it).
+  const pets = data.pets;
+  $("petLine").hidden = !pets;
+  if (pets) $("petLine").textContent = `🐾 ${pets.count} pet${pets.count === 1 ? "" : "s"} in class` +
+    (pets.top ? ` · most loved: ${pets.top.name} the ${pets.top.kind.toLowerCase()} (${pets.top.owner}) 💕${pets.top.love}` : "");
+  if ($("jobs").innerHTML !== jobs) $("jobs").innerHTML = jobs;
+  paintHall(pets && pets.hall);
+  for (const e of data.events) {
+    noteMoment(e);
+    autoNotice(e);
+    if (e.kind === "mymove") banner(`✨ <b>${esc(e.by)}</b>: ${esc(e.title)}`, e.ms + 700);
+    else if (e.kind === "bigshow") playBigShow(e);
+    else if (e.kind === "recap") playRecap(e);
+    else if (e.kind === "party") banner(`🎉 CLASS PARTY! 🎉${e.reward ? `<small>New for everyone: ${esc(e.reward.name)}</small>` : ""}`, 6000, true);
+    else if (e.kind === "shower") banner("🌠 Star shower!", 3500);
+    else if (e.kind === "levelup" && e.level % 5 === 0 && e.by)      // ⭐ a big level: 5, 10, 15...
+      banner(`⭐ <b>${esc(e.by)}</b>'s pal reached level ${e.level}! ⭐`, 4500, true);
+    else if (e.kind === "parkopen") banner(`${e.icon} The ${esc(e.name)} is ${e.gold ? "shining" : "open"}! ${e.icon}<small>The class built it with code</small>`, 7000, true);
+    else if (e.kind === "learned" && e.by)          // 🧠 learning moments: 50+ lines of code, a 💎, a perfect quiz
+      banner(e.what === "lines" ? `💻 <b>${esc(e.by)}</b> has written ${esc(e.about)} lines of code! 💻`
+        : e.what === "pet" ? `🍓 <b>${esc(e.by)}</b>'s ${esc(e.about)} is a Legend! 🍓<small>All grown up, by coding</small>`
+        : e.what === "magic" ? `🪄 <b>${esc(e.by)}</b> won ${esc(e.about)} magic! 🪄<small>A whole chapter coded</small>`
+        : e.what === "master" ? `💎 <b>${esc(e.by)}</b> mastered ${esc(e.about)}! 💎<small>3 stars, their own change and a bug fixed</small>`
+        : `🔮 <b>${esc(e.by)}</b> got every question right in Pip's Quiz! 🔮`, 4500, true);
+    else if (e.kind === "rush") { refresh(); if (e.left > 0) banner(`⚡ DOUBLE COINS! ⚡<small>Every mission pays double for ${Math.round(e.left / 60)} minutes</small>`, 5000, true); }
+    else if (e.kind === "hatched" && (e.shiny || e.mythic || e.rarity === "legendary")) {      // ✨ rare enough to show the whole class
+      const who = crew().find(m => m.seat === e.seat);
+      banner(e.mythic ? `🌈 ${esc(who ? who.name : "Someone")} hatched a MYTHIC ${e.shiny ? "SHINY " : ""}${esc((e.pet_name || "pet").toLowerCase())}! 🌈<small>The rarest pets of all</small>`
+        : e.shiny ? `✨ ${esc(who ? who.name : "Someone")} hatched a SHINY ${e.rarity === "legendary" ? "LEGENDARY " : ""}${esc((e.pet_name || "pet").toLowerCase())}!`
+        : `🌟 ${esc(who ? who.name : "Someone")} hatched a LEGENDARY ${esc((e.pet_name || "pet").toLowerCase())}! 🌟<small>Eggs come from coding</small>`, e.mythic ? 6500 : 4500, true);
+    }
+    else if (e.kind === "petfirst")       // 🥇 a kind nobody in the class had found yet
+      banner(`🥇 ${esc(e.by || "Someone")} is the FIRST in the class to find a ${esc((e.pet_name || "pet").toLowerCase())}!<small>Their pet wears a gold ribbon forever</small>`, 5000, true);
+    else if (e.kind === "petneon") {      // 💡 three pets melted into one glowing one
+      const who = crew().find(m => m.seat === e.seat);
+      banner(`${e.glow > 1 ? "🌟" : "💡"} ${esc(who ? who.name : "Someone")} made a ${esc(e.word || "Neon").toUpperCase()} ${esc((e.pet_name || "pet").toLowerCase())}!`, e.glow > 1 ? 5500 : 4000, true);
+    }
+    else if (e.kind === "tree") stage.state.tree = e.tree;
+    else if (e.kind === "lane") stage.state.lane = e.lane;
+    else if (e.kind === "snowman" && e.done) {
+      stage.state.snowmanDone = performance.now();
+      stage.roomApply({kind: "fx", name: "confetti", x: e.x}, true);
+      banner(`⛄ The class built a snowman! That's ${e.built} today!`, 5000, true);
+    }
+    else if (e.kind === "photo") {
+      if (e.style === "fashion")
+        offerPhoto("💾 Save the fashion photo", e.caption, "fashion-photo", (e.seconds || 120) * 1000, true);
+      else if (e.style === "snap") {        // 📸 the flash: the picture is kept now, poses and all
+        const flash = document.createElement("div");
+        flash.style.cssText = "position:absolute;inset:0;z-index:45;background:#fff;pointer-events:none";
+        $("host").appendChild(flash);
+        flash.animate([{opacity: 1}, {opacity: 0}], {duration: 800, easing: "ease-out"}).onfinish = () => flash.remove();
+        offerPhoto("💾 Save the class photo", e.caption, "class-photo", (e.seconds || 120) * 1000, true);
+        banner(`📸 Click! ${e.count} in the class photo!`, 4000);      // small: the class wants to see the picture
+      } else {                              // getting ready: the camera stays on the line-up until the flash
+        if (cam.mode === "auto") cam.moveOn = performance.now() + ((e.seconds || 15) + 2) * 1000;
+        banner(e.by_name ? `📸 <b>${esc(e.by_name)}</b> is taking a class photo! Come and pose!`
+                         : `📸 Class photo! Strike a pose! (${e.count})`, 6000, true);
+      }
+    }
+    else if (e.kind === "game" && e.moment) banner(esc(e.message), 5000, e.moment === "goal");
+    else if (e.kind === "swarm") {        // 🐞 the class catching a bug swarm together
+      stage.state.swarm = e.swarm || null;
+      paintSwarm(e.swarm);
+      if (e.started) banner(`🐞 BUG SWARM! Catch ${e.swarm.of} bugs together!`, 6000, true);
+      else if (e.done) banner(`🫙 The class caught the whole swarm! ${e.catchers} bug catchers!`, 7000, true);
+      else if (e.gone) banner(`🐞 The swarm flew away. The class caught ${e.caught || 0}!`, 5000);
+    }
+    else if (e.kind === "openhouse") {
+      if (e.phase === "invite") banner(`🏠 ${esc(e.host_name)}'s open house!`, 5000, true);
+      else if (e.phase === "end") banner("🚪 The open house is over.", 3500);
+    }
+    else if (e.kind === "danceparty") { stage.roomApply({kind: "fx", name: "confetti", x: e.x}, true); banner(`🪩 Dance party! ${e.seats.length} pals dancing together!`, 4000, true); }
+    else if (e.kind === "birthday") {
+      const who = e.name || "a friend";
+      if (e.phase === "start") banner(`🎂 Happy birthday, ${esc(who)}!`, 7000, true);
+      else if (e.phase === "song") { banner(`🎂 Happy birthday, ${esc(who)}! 🎵`, 6500, true); PalStage.SFX.play("birthday"); }
+      else if (e.phase === "done") banner(`🎂 Happy birthday, ${esc(who)}! What a party!`, 6500, true);
+      else if (e.phase === "cancelled") banner("🎂 The birthday party stopped.", 3500);
+    }
+  }
+}});
+
+// 📸 Pictures to keep: the world and the pals, with their name tags drawn in. One helper
+// makes the class photo and the fashion photo; the fashion photo adds a caption.
+let photoTimer = 0, photoSnapTimer = 0, photoOfferId = 0, photoReady = null, photoCaption = "", photoFile = "class-photo";
+function photoShot(caption) {
+  const host = $("host").getBoundingClientRect(), scale = 2;
+  const sceneH = Math.round(host.height * scale), bandH = caption ? 34 * scale : 0;
+  const out = document.createElement("canvas");
+  out.width = Math.round(host.width * scale); out.height = sceneH + bandH;
+  const g = out.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  for (const cv of [$("back"), $("stage")]) g.drawImage(cv, 0, 0, out.width, sceneH);
+  g.font = `800 ${14 * scale}px ui-rounded, system-ui, sans-serif`;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  for (const tag of $("host").querySelectorAll(".tag")) {
+    const r = tag.getBoundingClientRect();
+    if (!r.width || getComputedStyle(tag).display === "none") continue;
+    const x = (r.left - host.left + r.width / 2) * scale, y = (r.top - host.top + r.height / 2) * scale, w = g.measureText(tag.textContent).width + 16 * scale;
+    g.fillStyle = "#fffdf6e8"; g.beginPath(); g.roundRect(x - w / 2, y - 11 * scale, w, 22 * scale, 9 * scale); g.fill();
+    g.fillStyle = "#2c5352"; g.fillText(tag.textContent, x, y);
+  }
+  if (caption) {                 // a keepsake band below the picture: nothing on the stage is covered
+    g.fillStyle = "#fffdf6"; g.fillRect(0, sceneH, out.width, bandH);
+    g.fillStyle = "#e2ece4"; g.fillRect(0, sceneH, out.width, 2 * scale);
+    g.font = `800 ${17 * scale}px ui-rounded, system-ui, sans-serif`;
+    g.fillStyle = "#2c5352"; g.fillText(caption, out.width / 2, sceneH + bandH / 2);
+  }
+  return out;
+}
+function downloadPhoto(out) {
+  const a = document.createElement("a");
+  a.href = out.toDataURL("image/png");
+  a.download = `${photoFile}-${new Date().toISOString().slice(0, 10)}.png`;
+  a.click();
+}
+function offerPhoto(text, caption, file, ms, captureNow = false) {
+  const offer = ++photoOfferId;
+  $("savePhoto").textContent = text;
+  $("savePhoto").hidden = false;
+  photoCaption = caption || "";
+  photoFile = file || "class-photo";
+  photoReady = null;
+  clearTimeout(photoTimer);
+  clearTimeout(photoSnapTimer);
+  photoTimer = setTimeout(() => { $("savePhoto").hidden = true; }, ms);
+  // A fashion photo keeps the moment itself, so Save still works after Auto moves on.
+  if (captureNow) photoSnapTimer = setTimeout(() => {
+    if (offer === photoOfferId && !$("savePhoto").hidden) photoReady = photoShot(photoCaption);
+  }, 900);
+}
+$("savePhoto").addEventListener("click", () => downloadPhoto(photoReady || photoShot(photoCaption)));
+// The game on now. A Code race shows the job, then the fastest code between rounds, so the class can read it together.
+const GAME_WORD = {hide: "🙈 Hide & seek", tag: "🏃 Tag", race: "🚦 Red light, green light", dance: "💃 Copy the dance", code: "💻 Code race", draw: "🎨 Draw & guess", apples: "🍎 Apple grab", ball: "⚽ Pal ball", fashion: "👗 Fashion show", petrace: "🐾 Pet race"};
+const DANCE_ICON = {wave: "👋", jump: "🦘", spin: "🌀", cheer: "🎉"};
+// 👗 The walker, big, beside the runway: a puppet that walks in, twirls and poses.
+let fashionPup = null, fashionPupKey = "", fashionSeat = null, fashionStart = 0, fashionRaf = 0;
+function paintFashionSpot(g) {
+  const spot = $("fashionSpot"), live = g && g.kind === "fashion" && g.phase === "runway" && g.walker != null;
+  spot.hidden = !live;
+  if (!live) { fashionSeat = null; fashionPup = null; fashionPupKey = ""; return; }
+  const m = crew().find(x => x.seat === g.walker), pal = m && m.pal;
+  if (!pal || !pal.frames || !pal.frames.length) { spot.hidden = true; return; }
+  if (fashionSeat !== g.walker) { fashionSeat = g.walker; fashionStart = performance.now(); }
+  const key = g.walker + ":" + pal.frames[0].length + ":" + pal.palette.join(",") + ":" + (pal.marks || "");
+  if (fashionPupKey !== key) {
+    fashionPup = PalStage.puppet(pal, Math.max(2, Math.floor(88 / pal.size)), 7);
+    fashionPupKey = key;
+  }
+  $("fashionName").textContent = m.name || "A friend";
+  $("fashionTheme").textContent = `Theme: ${g.theme ? g.theme.words : ""}`;
+  if (!fashionRaf) fashionRaf = requestAnimationFrame(fashionPaint);
+}
+function fashionPaint(now) {
+  fashionRaf = 0;
+  if (!fashionPup || $("fashionSpot").hidden) return;
+  const cv = $("fashionBig"), g = cv.getContext("2d");
+  if (cv.dataset.ready !== "1") { cv.width = 150; cv.height = 170; cv.dataset.ready = "1"; }
+  const t = (now - fashionStart) / 1000;
+  const move = t < 1.1 ? "walk" : t < 2.7 ? "spin" : "cheer";
+  const rig = fashionPup.rigOf(0);
+  const pose = PalStage.livePose(rig, fashionPup.lifeline, t, {move, moveT: t, jump: 0, mood: null, talk: false});
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.imageSmoothingEnabled = false;
+  fashionPup.draw(g, 0, pose, cv.width / 2, cv.height - 10);
+  fashionRaf = requestAnimationFrame(fashionPaint);
+}
+function paintGame(g) {
+  $("raceCard").hidden = !g;
+  paintFashionSpot(g);
+  if (!g) return;
+  const name = seat => (people.find(m => m.seat === seat) || {}).name || "A friend";
+  if (g.kind === "fashion") {
+    const left = Math.max(0, Math.ceil(g.until - g.now)), ready = (g.dress_ready || []).length;
+    $("raceLabel").textContent = GAME_WORD[g.kind] + (g.phase === "lobby" || g.phase === "results" ? "" : ` · ${left}s left`);
+    $("raceJob").textContent = g.phase === "lobby" ? `Starting soon! ${g.joined.length} joined. Join in Games.`
+      : g.phase === "results" ? g.message
+      : g.phase === "dressing" ? `Theme: ${g.theme ? g.theme.icon + " " + g.theme.words : ""} · ${ready} of ${g.joined.length} ready`
+      : `Theme: ${g.theme ? g.theme.icon + " " + g.theme.words : ""} · ${name(g.walker)} is walking!`;
+    $("raceCode").hidden = true;
+    const counts = (g.reactions || {})[g.walker] || {};
+    $("raceWho").textContent = g.phase === "runway"
+      ? `Walk ${g.walk_no} of ${g.joined.length} · 👏 ${counts["👏"] || 0} 😍 ${counts["😍"] || 0} ✨ ${counts["✨"] || 0}`
+      : g.phase === "results" ? g.joined.map(seat => {
+        const award = (g.awards || {})[seat];
+        return award ? `${award.icon} ${name(seat)}` : "";
+      }).filter(Boolean).join(" · ") : "";
+    return;
+  }
+  if (g.kind !== "code") {
+    const left = Math.max(0, Math.ceil(g.until - g.now)), names = seats => seats.map(name).join(", ") || "nobody yet";
+    $("raceLabel").textContent = GAME_WORD[g.kind] + (g.phase === "lobby" || g.phase === "results" ? "" : ` · ${left}s left`);
+    $("raceJob").textContent = g.phase === "lobby" ? `Starting soon! ${g.joined.length} joined. Join in Games.`
+      : g.phase === "results" ? g.message
+      : g.kind === "tag" ? `${name(g.it)} is IT!`
+      : g.kind === "hide" ? (g.phase === "hiding" ? `${name(g.it)} is counting. Hide!` : `${name(g.it)} is looking!`)
+      : g.kind === "race" ? (g.light === "red" ? "🔴 Red light: freeze!" : "🟢 Green light: run!")
+      : g.kind === "petrace" ? "🐾 The pets are racing! Cheer!"
+      : g.kind === "draw" ? (g.pause && g.word ? `It was ${g.word[1]} ${g.word[2]}!` : `${name(g.drawer)} is drawing! Is it... ${(g.choices || []).map(c => c[1]).join(" ")}`)
+      : g.kind === "apples" ? "Walk onto apples! Golden ones are worth 3."
+      : g.kind === "ball" ? `🔵 Blue ${(g.team_scores || {}).blue || 0} — ${(g.team_scores || {}).orange || 0} Orange 🟠 · walk into the ball to kick it`
+      : `Round ${g.round + 1} of 3: ${(g.seq || []).map(m => DANCE_ICON[m] || m).join(" ")}`;
+    $("raceCode").hidden = true;
+    $("raceWho").textContent = g.phase !== "playing" && g.phase !== "hiding" ? ""
+      : g.kind === "hide" && g.phase === "playing" ? `Found: ${names(g.found)} (${g.found.length} of ${g.joined.length - 1})`
+      : g.kind === "race" || g.kind === "petrace" ? `At the flag: ${names(g.done)}`
+      : g.kind === "draw" ? `Guessed it: ${names(g.guessed || [])} (${(g.guessed || []).length} of ${g.joined.length - 1})`
+      : g.kind === "apples" ? `Apples: ${g.joined.map(s => `${name(s)} ${(g.scores || {})[s] || 0}`).join(" · ")}`
+      : g.kind === "ball" ? `Blue: ${g.joined.filter(s => (g.teams || {})[s] === "blue").map(name).join(", ") || "nobody"} · Orange: ${g.joined.filter(s => (g.teams || {})[s] === "orange").map(name).join(", ") || "nobody"}`
+      : `Playing: ${g.joined.length}`;
+    return;
+  }
+  const reveal = g.phase === "playing" && g.pause && g.reveal;
+  $("raceLabel").textContent = g.phase === "playing" ? `💻 Code race · Job ${g.round + 1} of ${g.rounds}` : "💻 Code race";
+  $("raceJob").textContent = g.phase === "lobby" ? `Starting soon! ${g.joined.length} joined. Join in Games.`
+    : g.phase === "results" ? g.message
+    : reveal ? (reveal.by ? `⚡ ${reveal.by} was fastest!` : "Here's one way:") : `${g.job.job} ${g.job.icons}`;
+  $("raceCode").hidden = !reveal;
+  $("raceCode").textContent = reveal ? reveal.code : "";
+  $("raceWho").textContent = g.phase === "playing" ? `Solved: ${g.solved.map(s => name(s) + ((g.bonus || []).includes(s) ? " 🌟" : "")).join(", ") || "nobody yet"} (${g.solved.length} of ${g.joined.length})` : "";
+}
+
+// 🎬 Big screen: the teacher can play one student's Free stage show, full size, over the world.
+const SHOW_KEYWORDS = new Set(["for", "in", "if", "elif", "else", "while", "def", "and", "or", "not",
+  "True", "False", "global", "return", "break", "import", "from", "as"]);
+const SHOW_COMMANDS = new Set(["say", "jump", "right", "left", "wave", "dance", "cheer", "spin", "hearts", "stars",
+  "confetti", "feel", "grow", "shrink", "shake", "look", "note", "sound", "scene", "rain", "snow", "friend", "friend_say",
+  "friend_jump", "bye", "hide", "appear", "wait", "play", "eat", "nap", "put", "take", "point", "everyone", "x", "clicks",
+  "hungry", "sleepy", "touching", "score", "weather", "range", "len", "str", "int", "choice", "randint", "abs", "max", "min"]);
+function paintShowLine(text) {
+  const pattern = /#.*|f?"(?:[^"\\]|\\.)*"?|f?'(?:[^'\\]|\\.)*'?|\b\d+\b|\b[A-Za-z_]\w*\b/g;
+  let out = "", at = 0, m;
+  while ((m = pattern.exec(text))) {
+    out += esc(text.slice(at, m.index));
+    const t = m[0], c = t[0];
+    if (c === "#") out += `<span class="hl-h">${esc(t)}</span>`;
+    else if (c === '"' || c === "'" || (c === "f" && (t[1] === '"' || t[1] === "'"))) out += `<span class="hl-s">${esc(t)}</span>`;
+    else if (/^\d/.test(t)) out += `<span class="hl-n">${t}</span>`;
+    else if (SHOW_KEYWORDS.has(t)) out += `<span class="hl-k">${esc(t)}</span>`;
+    else if (SHOW_COMMANDS.has(t)) out += `<span class="hl-c">${esc(t)}</span>`;
+    else out += esc(t);
+    at = m.index + t.length;
+  }
+  return out + esc(text.slice(at));
+}
+let bigStage = null, bigTicket = 0, bigCloseTimer = 0, bigAfter = 0, bigLastId = 0, bigLineEls = [];
+function ensureBigStage() {
+  if (!bigStage) {
+    bigStage = PalStage.create($("bigShowStage"), $("bigShowHost"));
+    bigStage.fresh();
+  }
+  return bigStage;
+}
+function paintBigCode(code, line) {
+  const box = $("bigShowCode");
+  box.innerHTML = "";
+  bigLineEls = String(code).split("\n").map((text, i) => {
+    const row = document.createElement("div");
+    row.className = "show-line";
+    const ln = document.createElement("span"); ln.className = "ln"; ln.textContent = String(i + 1);
+    const tx = document.createElement("span"); tx.className = "tx"; tx.innerHTML = paintShowLine(text);
+    row.append(ln, tx);
+    box.appendChild(row);
+    return row;
+  });
+  setBigLine(line);
+}
+function setBigLine(n) {
+  bigLineEls.forEach((row, i) => row.classList.toggle("run", i + 1 === n));
+  if (n > 0 && bigLineEls[n - 1]) {
+    const row = bigLineEls[n - 1], box = $("bigShowCode"), top = row.offsetTop;
+    if (top < box.scrollTop || top + row.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = Math.max(0, top - box.clientHeight / 3);
+    }
+  }
+}
+function paintSound() {
+  $("bigShowSound").hidden = !PalStage.SFX.locked;
+  if (!PalStage.SFX.locked) return;
+  $("bigShowSound").textContent = "🔊 Click for sound";
+}
+async function playBigShow(show) {
+  if (!show || !show.show_id || show.show_id <= bigLastId) return;
+  bigLastId = show.show_id;
+  bigAfter = Math.max(bigAfter, show.show_id);
+  const ticket = ++bigTicket;
+  clearTimeout(bigCloseTimer);
+  $("bigShowTitle").textContent = `🎬 ${show.name}'s show`;
+  paintBigCode(show.code || "", 0);
+  $("bigShow").hidden = false;
+  const stage = ensureBigStage();
+  stage.fresh();
+  stage.setPal(show.pal || PIP);
+  stage.state.scene = "stage";
+  stage.state.visible = true;
+  paintSound();
+  PalStage.SFX.unlock().then(paintSound);
+  await stage.play(show.steps || [], {onStep(s) {
+    if (ticket === bigTicket && s.line) setBigLine(s.line);
+  }});
+  if (ticket !== bigTicket) return;          // a newer show (or Close) took over
+  setBigLine(0);
+  bigCloseTimer = setTimeout(() => closeBigShow(ticket), 5000);
+}
+function closeBigShow(ticket = bigTicket) {
+  if (ticket !== bigTicket) return;
+  bigTicket++;
+  clearTimeout(bigCloseTimer);
+  if (bigStage) bigStage.stop();
+  $("bigShow").hidden = true;
+}
+$("bigShowClose").addEventListener("click", () => closeBigShow());
+$("bigShowSound").addEventListener("click", async () => {
+  const on = await PalStage.SFX.unlock();
+  paintSound();
+  if (!on && PalStage.SFX.locked) $("bigShowSound").textContent = "🔊 Click once more for sound";
+});
+$("bigShow").addEventListener("pointerdown", async () => {
+  if (!PalStage.SFX.locked) return;
+  await PalStage.SFX.unlock();
+  paintSound();
+}, true);
+async function pollBigShow() {
+  const data = await fetch(`/pixel/bigshow?after=${bigAfter}`).then(r => r.json()).catch(() => null);
+  if (!data) return;
+  if (typeof data.n === "number" && data.n < bigAfter) { bigAfter = 0; bigLastId = 0; return; }   // the server restarted: ask again from the start
+  if (data.show_id) playBigShow(data);
+  else if (typeof data.n === "number") bigAfter = Math.max(bigAfter, data.n);
+}
+(async () => {
+  const first = await fetch("/pixel/bigshow?now=1").then(r => r.json()).catch(() => null);
+  if (first && typeof first.n === "number") bigAfter = Math.max(bigAfter, first.n);
+  setInterval(pollBigShow, 1500);       // a fallback, so it works even with the Hang out closed
+})();
+
+// 📋 Today's recap: the end-of-lesson celebration, full size over the world.
+// The teacher's button posts it, and this is the same event + poll path as 🎬 Big screen.
+// 🧩 Same problem: the teacher's 📺 Show on the board. Code bits in Pip's words sit between two spaces.
+let lessonAfter = -1, lessonTimer = 0;
+const LESSON_FOOT = document.querySelector("#lesson .lesson-foot").textContent;
+function lessonHtml(text) {
+  const code = bit => !!bit && bit.length <= 40 && !bit.includes(". ") && /[()"'=:;+<>#\[\]]/.test(bit);
+  return text.split(/ {2,}/).map(bit => code(bit.trim()) ? ` <code>${esc(bit.trim())}</code> ` : esc(bit)).join("");
+}
+function closeLesson() { clearTimeout(lessonTimer); $("lesson").hidden = true; }
+$("lessonClose").addEventListener("click", closeLesson);
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("lesson").hidden) closeLesson(); });
+async function pollLesson() {
+  const data = await fetch(`/pixel/lesson?after=${Math.max(lessonAfter, 0)}`).then(r => r.json()).catch(() => null);
+  if (!data) return;
+  if (!data.lesson_id) { if (lessonAfter < 0 || data.n < lessonAfter) lessonAfter = data.n; return; }   // first ask, or the server restarted
+  if (lessonAfter < 0) { lessonAfter = data.lesson_id; return; }      // one from before this page opened: not now
+  lessonAfter = data.lesson_id;
+  if (data.kind === "card") {        // 🗂️ Whose card? the card as Python, and the name once the teacher reveals it
+    const q = v => /^-?\d+$/.test(v) ? v : `"${v}"`;
+    $("lessonTitle").textContent = data.name ? `🗂️ It's ${data.name}'s card!` : "🗂️ Whose card is this?";
+    const facts = data.card.map(([k, v]) => `${q(k)}: ${q(v)}`);       // one fact a line: still Python, and easy to read from the back
+    $("lessonText").innerHTML = `<code style="display:inline-block">${esc(facts.length > 1 ? `card = {\n    ${facts.join(",\n    ")}\n}` : `card = {${facts[0]}}`)}</code>`;
+    $("lessonLine").hidden = true;
+    $("lesson").querySelector(".lesson-foot").textContent = data.name ? "🙌 Give them a high-five in the Hang out!" : '🤔 Read the facts, like card["food"]. Who could it be?';
+  } else {
+    $("lessonTitle").textContent = data.count > 1 ? `🧩 ${data.count} of us got this one!` : "🧩 A tricky one!";
+    $("lessonText").innerHTML = lessonHtml(data.text);
+    $("lessonLine").hidden = !data.line;
+    $("lessonLine").querySelector("code").textContent = data.line || "";
+    $("lesson").querySelector(".lesson-foot").textContent = LESSON_FOOT;
+  }
+  $("lesson").hidden = false;
+  clearTimeout(lessonTimer);
+  lessonTimer = setTimeout(closeLesson, 90000);
+}
+setInterval(pollLesson, 1500);
+pollLesson();
+let recapAfter = 0, recapLastId = 0, recapCloseTimer = 0;
+function recapDate(day) {
+  const at = new Date(day + "T12:00:00");
+  return isNaN(at) ? day : at.toLocaleDateString(undefined, {weekday: "long", day: "numeric", month: "long"});
+}
+function recapTile(icon, big, label, note, cls) {
+  return `<div class="recap-tile${cls ? " " + cls : ""}"><span class="ic" aria-hidden="true">${icon}</span>` +
+    `${big === "" ? "" : `<span class="big">${esc(big)}</span>`}` +
+    `<span class="nm">${esc(label)}</span>${note ? `<span class="note">${note}</span>` : ""}</div>`;
+}
+function renderRecap(r) {
+  $("recapDay").textContent = recapDate(r.day);
+  const tiles = [];
+  if (r.missions) tiles.push(recapTile("⭐", r.missions, "missions finished today",
+    `${esc(r.stars)} ${r.stars === 1 ? "star" : "stars"} earned today ⭐`));
+  else if (r.stars) tiles.push(recapTile("⭐", r.stars, "stars earned today", ""));
+  if (r.students) tiles.push(recapTile("🙋", r.students,
+    r.students === 1 ? "student played today" : "students played today", ""));
+  const chapters = r.chapters || [];
+  if (chapters.length) {
+    const shown = chapters.slice(0, 6).map(c =>
+      `<span title="${esc(c.name)}">${c.icon}<small>${esc(c.short)}</small></span>`).join("");
+    const more = chapters.length > 6 ? `<span title="And ${chapters.length - 6} more">+${chapters.length - 6}<small>more</small></span>` : "";
+    tiles.push(`<div class="recap-tile"><span class="nm">New chapters reached</span><div class="recap-chapters">${shown}${more}</div></div>`);
+  }
+  if (r.turns || r.fixes) {
+    const bits = [];
+    if (r.turns) bits.push(`${r.turns} Your turn${r.turns === 1 ? "" : "s"} 🎨`);
+    if (r.fixes) bits.push(`${r.fixes} Fix it${r.fixes === 1 ? "" : "s"} 🐞`);
+    tiles.push(recapTile("🎨", (r.turns || 0) + (r.fixes || 0), "code changes by the class", esc(bits.join(" · "))));
+  }
+  if (r.goal && r.goal.of) tiles.push(recapTile("🎯", `${r.goal.done} of ${r.goal.of}`, `finished ${r.goal.icon} ${r.goal.name}`,
+    r.goal.done >= r.goal.of ? "Class goal done. Everyone! 🎉" : "Our class goal. Next time, everyone!"));
+  if (r.squashed) tiles.push(recapTile("🐞", r.squashed, r.squashed === 1 ? "bug squashed today" : "bugs squashed today",
+    "Every coder gets errors. You read them and fixed them! 💪"));
+  if (r.memory || r.quizzes || r.mastered) {      // 🧠 what the class remembered and read, not just copied
+    const bits = [];
+    if (r.quizzes) bits.push(`${r.quizzes} quiz${r.quizzes === 1 ? "" : "zes"} 🔮${r.quiz_perfect ? ` (${r.quiz_perfect} perfect!)` : ""}`);
+    if (r.mastered) bits.push(`${r.mastered} mission${r.mastered === 1 ? "" : "s"} mastered 💎`);
+    tiles.push(r.memory ? recapTile("🧠", r.memory, r.memory === 1 ? "line typed from memory" : "lines typed from memory", esc(bits.join(" · ")))
+      : recapTile(r.quizzes ? "🔮" : "💎", r.quizzes || r.mastered, r.quizzes ? (r.quizzes === 1 ? "quiz done today" : "quizzes done today") : "missions mastered today", esc(bits.slice(1).join(" · "))));
+  }
+  const games = r.games || [];
+  if (games.length) {
+    const total = games.reduce((n, g) => n + g.count, 0);
+    const chips = games.map(g => `<span>${g.icon} ${esc(g.name)} ×${g.count}</span>`).join("");
+    tiles.push(`<div class="recap-tile games"><span class="ic" aria-hidden="true">🎮</span><span class="big">${total}</span>` +
+      `<span class="nm">games finished today</span><div class="recap-games">${chips}</div></div>`);
+  }
+  if (r.shows) tiles.push(recapTile("🎤", r.shows, r.shows === 1 ? "show performed today" : "shows performed today", ""));
+  if (r.fish) tiles.push(recapTile("🎣", r.fish, "fish caught today", ""));
+  if (r.gems) tiles.push(recapTile("💎", r.gems, r.gems === 1 ? "gem found today" : "gems found today", ""));
+  if (r.hatched) tiles.push(recapTile("🐣", r.hatched, r.hatched === 1 ? "pet hatched today" : "pets hatched today", ""));
+  if (r.levels) tiles.push(recapTile("⭐", r.levels, r.levels === 1 ? "pal level up today" : "pal level ups today", ""));
+  if (!tiles.length) tiles.push(`<div class="recap-tile empty"><span class="ic" aria-hidden="true">🌱</span>` +
+    `<span class="nm">Nothing on the board yet today. Play a mission or a game, then press the recap button again!</span></div>`);
+  let cells = 0;                    // 3 by 3: on a busy day the last (lightest) tiles wait for another day
+  const fit = tiles.filter(t => (cells += t.includes("recap-tile games") ? 2 : 1) <= 9);
+  $("recapTiles").innerHTML = fit.join("");
+
+  const party = r.party || {points: 0, goal: 1, next: null};
+  const percent = Math.max(0, Math.min(100, party.goal ? party.points / party.goal * 100 : 0));
+  const unlocks = r.unlocks || [];
+  $("recapParty").innerHTML = `<h3>🎉 Class party meter</h3>` +
+    `<div class="track"><i style="width:${percent}%"></i></div>` +
+    `<p><b>${esc(party.points)} of ${esc(party.goal)}</b> party points</p>` +
+    (party.next ? `<p>Next party brings: ${esc(party.next)}.</p>` : `<p>Every full meter is a party!</p>`) +
+    `<p class="unlocks">${unlocks.length ? "Unlocked today: " + unlocks.map(esc).join(", ") + "."
+      : "Nothing new unlocked today yet. Keep going!"}</p>`;
+
+  const shouts = r.shoutouts || [];
+  $("recapShouts").innerHTML = `<h3>🌟 Shout-outs</h3>` + (shouts.length
+    ? `<ul>${shouts.map(s => `<li>${esc(s.text)}</li>`).join("")}</ul>`
+    : `<p class="none">No shout-outs yet today. Do one small thing, then press the recap button again!</p>`);
+}
+function playRecap(r) {
+  if (!r || !r.recap_id || r.recap_id <= recapLastId) return;
+  recapLastId = r.recap_id;
+  recapAfter = Math.max(recapAfter, r.recap_id);
+  clearTimeout(recapCloseTimer);
+  renderRecap(r);
+  $("recap").hidden = false;
+  recapCloseTimer = setTimeout(closeRecap, 120000);      // 2 minutes, then the world comes back
+}
+function closeRecap() {
+  clearTimeout(recapCloseTimer);
+  $("recap").hidden = true;
+}
+$("recapClose").addEventListener("click", closeRecap);
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("recap").hidden) closeRecap(); });
+async function pollRecap() {
+  const data = await fetch(`/pixel/recap?after=${recapAfter}`).then(r => r.json()).catch(() => null);
+  if (!data) return;
+  if (typeof data.n === "number" && data.n < recapAfter) { recapAfter = 0; recapLastId = 0; return; }   // the server restarted
+  if (data.recap_id) playRecap(data);
+  else if (typeof data.n === "number") recapAfter = Math.max(recapAfter, data.n);
+}
+(async () => {
+  const first = await fetch("/pixel/recap?now=1").then(r => r.json()).catch(() => null);
+  if (first && typeof first.n === "number") recapAfter = Math.max(recapAfter, first.n);
+  setInterval(pollRecap, 1500);         // a fallback, so it works even with the Hang out closed
+})();
+
+// ---- 💻 The board: everyone here, what they're working on, and a cheer when it works --------
+const kidEls = new Map(), palLooks = {}, VIEW_WORD = {draw: "🎨 Drawing", hang: "🌳 In the Hang out"};
+let board = {kids: [], n: -1, chapters: []}, boardAfter = 0;
+function kidEl(k) {
+  let el = kidEls.get(k.who);
+  if (!el) {
+    el = document.createElement("button");
+    el.type = "button";
+    el.innerHTML = `<canvas width="128" height="128" aria-hidden="true"></canvas><span class="kid-words"><span class="kid-name"><span></span><b></b></span><span class="kid-what"></span><span class="kid-dots"></span></span><span class="kid-pop"></span>`;
+    el.pup = null; el.look = ""; el.ranN = k.ran ? k.ran.n : 0; el.until = 0; el.act = ""; el.actFrom = 0;
+    kidEls.set(k.who, el);
+  }
+  return el;
+}
+const WON_WORD = {first: "Finished!", fix: "🐞 Bug fixed!", turn: "🎨 Your turn done!", again: "It works!", free: "🎬 New show!"};
+function paintKid(k) {
+  const el = kidEl(k), now = performance.now(), live = people.find(m => m.seat === k.seat), cv = el.firstChild;
+  if (el.look !== k.look && palLooks[k.look]) {
+    el.look = k.look;
+    el.pup = PalStage.puppet(palLooks[k.look], Math.max(1, Math.floor(104 / palLooks[k.look].size)), k.who.charCodeAt(0) + k.who.charCodeAt(3));
+  }
+  if (k.ran && k.ran.n !== el.ranN) {          // they just pressed Show time!
+    el.ranN = k.ran.n;
+    const won = !!k.ran.what;
+    el.until = now + (won ? 7000 : 3500);
+    el.act = won ? (k.ran.what === "first" ? "dance" : "cheer") : "wave";
+    el.actFrom = now;
+    el.won = won;
+    el.querySelector(".kid-pop").textContent = won ? `${"⭐".repeat(k.ran.stars)} ${WON_WORD[k.ran.what]}` : "▶ Show time!";
+  }
+  const busy = now < el.until, kind = k.view === "hang" ? "hang" : k.view;
+  el.className = `kid ${kind}${busy ? el.won ? " won" : " ran" : ""}${boardSmall ? " small" : ""}`;
+  if (k.seat != null && k.view === "hang") el.dataset.seat = k.seat; else delete el.dataset.seat;
+  el.setAttribute("aria-pressed", cam.mode === "follow" && k.seat != null && cam.seat === k.seat);
+  const put = (sel, html) => { const t = el.querySelector(sel); if (t.was !== html) { t.was = html; t.innerHTML = html; } };
+  put(".kid-name span", esc(k.name));
+  put(".kid-name b", k.stars ? `⭐${k.stars}` : "");
+  put(".kid-what", k.view === "stage" ? (k.py ? `<code>${esc(k.py)}</code> · ${esc(k.mission)}` : `${k.icon} ${esc(k.mission)}`)
+    : live ? `${live.loc ? esc(live.where) : PLACE_WORD[live.where] || ""}${live.doing ? " · " + esc(live.doing) : ""}` : VIEW_WORD[k.view] || "");
+  const dots = k.view === "stage" && k.chapter ? k.chapter.map((got, i) => `<i class="${got ? "got" : ""}${i === k.here ? " on" : ""}"></i>`).join("") : "";
+  const bars = k.view === "stage" && k.lines ? `<span class="kid-lines" title="Lines of code">${Array.from({length: Math.min(8, Math.max(k.lines[1], Math.min(8, k.lines[0])))}, (_, i) => `<i class="${i < k.lines[0] ? "got" : ""}"></i>`).join("")}</span>` : "";
+  put(".kid-dots", dots + bars);
+  return el;
+}
+// Every card moves: pals breathe, and cheer when their show works.
+setInterval(() => {
+  if (document.hidden) return;
+  const now = performance.now();
+  for (const el of kidEls.values()) {
+    if (!el.pup || !el.isConnected) continue;
+    const g = el.firstChild.getContext("2d"), rig = el.pup.rigOf(0), moving = now < el.until, t = now / 1000;
+    const pose = PalStage.livePose(rig, el.pup.lifeline, t, {move: moving ? el.act : null, moveT: (now - el.actFrom) / 1000, jump: 0, mood: moving && el.won ? "happy" : null, talk: false});
+    g.clearRect(0, 0, 128, 128);
+    g.imageSmoothingEnabled = false;
+    el.pup.draw(g, 0, pose, 64, 120);
+  }
+}, 100);
+// The most columns and the tallest rows that let the whole class fit.
+let boardSmall = false;
+const coding = k => k.view === "stage";
+function fitBoard() {
+  fitFolds();
+  const box = $("cards"), n = Math.max(1, board.kids.filter(coding).length), w = box.clientWidth, h = $("people").clientHeight - ($("folds").offsetHeight ? $("folds").offsetHeight + 8 : 0);
+  if (!w || h <= 0) return;
+  let best = null;
+  for (let cols = 1; cols <= 6; cols++) {
+    const rows = Math.ceil(n / cols), cw = (w - (cols - 1) * 7) / cols, ch = Math.min(260, (h - (rows - 1) * 7) / rows);
+    const k = Math.min(cw / 235, ch / 92, 2.4);      // one or two coders get big cards
+    if (!best || k > best.k) best = {k, cols, ch};
+  }
+  boardSmall = best.ch < 58;
+  box.style.setProperty("--cols", best.cols);
+  box.style.setProperty("--row", Math.floor(best.ch) + "px");
+  box.style.setProperty("--k", Math.max(.6, best.k));
+}
+new ResizeObserver(fitBoard).observe($("people"));
+// Everyone who isn't coding: a row of faces (with names) for each place, so the cards are about code.
+const FOLD_WORD = {hang: "🌳 in the Hang out", draw: "🎨 drawing"}, faceEls = new Map();
+function faceEl(k) {
+  let el = faceEls.get(k.who);
+  if (!el) {
+    el = document.createElement("button");
+    el.type = "button";
+    el.className = "face";
+    el.innerHTML = `<canvas width="64" height="64" aria-hidden="true"></canvas><span></span>`;
+    faceEls.set(k.who, el);
+  }
+  const pic = headPic(k.look), cv = el.firstChild;
+  if (pic && el.look !== k.look) { el.look = k.look; const g = cv.getContext("2d"); g.clearRect(0, 0, 64, 64); g.drawImage(pic, 0, 0); }
+  if (el.lastChild.textContent !== k.name) el.lastChild.textContent = k.name;
+  if (k.seat != null && k.view === "hang") el.dataset.seat = k.seat; else delete el.dataset.seat;
+  el.setAttribute("aria-pressed", cam.mode === "follow" && k.seat != null && cam.seat === k.seat);
+  return el;
+}
+function paintFolds() {
+  const box = $("folds"), kids = board.kids.filter(k => !coding(k));
+  for (const [who, el] of faceEls) if (!kids.some(k => k.who === who)) { el.remove(); faceEls.delete(who); }
+  for (const view of ["hang", "draw"]) {
+    const here = kids.filter(k => (k.view === "draw" ? "draw" : "hang") === view);
+    let fold = box.querySelector(`.fold.${view}`);
+    if (!here.length) { if (fold) fold.remove(); continue; }
+    if (!fold) {
+      fold = document.createElement("div");
+      fold.className = `fold ${view}`;
+      fold.innerHTML = `<div class="fold-head"></div><div class="fold-faces"></div>`;
+      if (view === "hang") box.prepend(fold); else box.append(fold);
+    }
+    fold.firstChild.textContent = `${here.length} ${FOLD_WORD[view]}`;
+    const faces = fold.lastChild;
+    here.forEach((k, i) => { const el = faceEl(k); if (faces.children[i] !== el) faces.insertBefore(el, faces.children[i] || null); });
+    while (faces.children.length > here.length) faces.lastChild.remove();
+  }
+}
+// The faces as big as fit: all the room when nobody is coding, a third of it when some are.
+function fitFolds() {
+  const n = board.kids.filter(k => !coding(k)).length, w = $("people").clientWidth, all = $("people").clientHeight;
+  if (!n || !w || !all) return;
+  const groups = $("folds").children.length, room = (board.kids.some(coding) ? Math.min(all * .3, 110) : all) - groups * 26;
+  let size = 30;
+  for (let s = 110; s >= 30; s -= 2) {
+    const cols = Math.max(1, Math.floor((w + 4) / (s + 4))), rows = Math.ceil(n / cols) + groups - 1;
+    if (rows * (s + s * .2 + 10) <= room) { size = s; break; }
+  }
+  $("folds").style.setProperty("--face", size + "px");
+}
+function paintBoard() {
+  const box = $("cards"), kids = board.kids, coders = kids.filter(coding);
+  paintFolds();
+  fitBoard();
+  for (const [who, el] of kidEls) if (!coders.some(k => k.who === who)) { el.remove(); kidEls.delete(who); }
+  coders.forEach((k, i) => { const el = paintKid(k); if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  while (box.children.length > coders.length) box.lastChild.remove();
+  let nobody = $("people").querySelector(".nobody");
+  if (!kids.length && !nobody) $("people").insertAdjacentHTML("beforeend", `<p class="nobody">Nobody is coding right now. Join in at the address up there!</p>`);
+  if (kids.length && nobody) nobody.remove();
+  const html = coders.length ? `<span class="chip stage">💻 ${coders.length} coding now</span>` : "";
+  if ($("counts").was !== html) { $("counts").was = html; $("counts").innerHTML = html; }
+  paintToday();
+  paintTrail();
+}
+// 🐍 What the class is learning today: the Python most of the coders are on (or where most of the class is).
+function paintToday() {
+  const tally = {}, coders = board.kids.filter(k => coding(k) && k.py);
+  const terms = coders.length ? coders.map(k => k.py) : board.kids.map(k => (board.chapters[k.at] || {}).py).filter(Boolean);
+  for (const t of terms) tally[t] = (tally[t] || 0) + 1;
+  const top = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0], ch = board.chapters.find(c => c.py === top);
+  const html = top ? `<span class="word">Today: </span>${ch ? ch.icon + " " : ""}<code>${esc(top)}</code>` : "";
+  $("todayPy").hidden = !top;
+  if ($("todayPy").was !== html) { $("todayPy").was = html; $("todayPy").innerHTML = html; }
+  const t = board.today || {}, nums = [["⭐", t.missions, "program works", "programs work", ""], ["📝", t.lines, "line", "lines", " of Python"],
+    ["🐞", t.squashed, "bug", "bugs", " fixed"], ["🧠", t.memory, "line", "lines", " from memory"]].filter(n => n[1]);
+  const out = nums.length ? nums.map(([icon, n, one, many, rest]) => `<span>${icon} <b>${n}</b> ${n === 1 ? one : many}${rest}</span>`).join("")
+    : `<span class="none">The numbers start when the first program works.</span>`;
+  if ($("todayNums").was !== out) { $("todayNums").was = out; $("todayNums").innerHTML = out; }
+}
+// 🗺️ Every chapter in order: the pals stand where they are, and gold fills up as the class gets past.
+const headPics = {};
+function headPic(look) {
+  if (!headPics[look] && palLooks[look]) {
+    const pal = palLooks[look], pup = PalStage.puppet(pal, Math.max(1, Math.floor(48 / pal.size)), 3), cv = document.createElement("canvas");
+    cv.width = cv.height = 64;
+    pup.draw(cv.getContext("2d"), 0, PixelRig.pose("idle", 0, pup.rigOf(0)), 32, 60);
+    headPics[look] = cv;
+  }
+  return headPics[look];
+}
+function paintTrail() {
+  const kids = board.kids, box = $("trail"), room = Math.max(1, Math.floor(box.clientWidth / Math.max(1, board.chapters.length) / (innerWidth * .0132)));
+  const key = JSON.stringify([board.chapters.length, room, kids.map(k => [k.who, k.at, k.all, k.look])]);
+  if (box.was === key) return;
+  box.was = key;
+  box.innerHTML = "";
+  box.classList.toggle("narrow", box.clientWidth / Math.max(1, board.chapters.length) < 46);      // 23 chapters on a laptop: icons only
+  board.chapters.forEach((ch, i) => {
+    const at = kids.filter(k => k.at === i), done = kids.filter(k => k.at > i || k.all).length, el = document.createElement("div");
+    el.className = "stop" + (kids.length && done === kids.length ? " full" : "");
+    el.style.setProperty("--done", (kids.length ? done / kids.length * 100 : 0) + "%");
+    el.title = `${ch.short} (${ch.py}): ${done} of ${kids.length} past it`;
+    el.innerHTML = `<span class="ic">${ch.icon}</span><small class="py">${esc(ch.py || ch.short)}</small><span class="heads"></span>`;
+    const heads = el.lastChild, shown = at.length > room ? at.slice(0, Math.max(0, room - 1)) : at;
+    for (const k of shown) {
+      const pic = headPic(k.look);
+      if (!pic) { box.was = ""; continue; }
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 64;
+      cv.getContext("2d").drawImage(pic, 0, 0);
+      heads.append(cv);
+    }
+    if (at.length > shown.length) heads.insertAdjacentHTML("beforeend", `<b>+${at.length - shown.length}</b>`);
+    box.append(el);
+  });
+}
+// ---- 🎂 The Bakery: kids on the Bake tab, each card making their newest cake again ----------------
+const bakerEls = new Map();
+let cakeColours = "no";            // the Cake Shop's colours: asked for once, when the first baker comes
+function bakerEl(b) {
+  let el = bakerEls.get(b.who);
+  if (!el) {
+    el = document.createElement("div");
+    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="baker-words"><div class="kid-name"><span></span><b></b></div><div class="kid-what"></div></div><div class="kid-pop"></div>`;
+    el.bakeN = b.bake ? b.bake.n : 0;          // a cake that was there before this card: no replay
+    el.steps = [];
+    el.from = el.until = 0;
+    bakerEls.set(b.who, el);
+  }
+  return el;
+}
+function paintBaker(b) {
+  const el = bakerEl(b);
+  if (b.bake && b.bake.n !== el.bakeN) {        // they just pressed Bake!: the cake is made again, step by step
+    el.bakeN = b.bake.n;
+    el.steps = b.bake.steps;
+    el.stepMs = Math.min(260, 5000 / Math.max(1, el.steps.length));
+    el.from = performance.now();
+    el.until = el.from + el.steps.length * el.stepMs + (b.bake.happy ? 6000 : 0);
+  }
+  el.cake = b.bake ? b.bake.cake : null;
+  el.stand = b.stand;
+  el.face = b.face;
+  const put = (sel, html) => { const t = el.querySelector(sel); if (t.was !== html) { t.was = html; t.innerHTML = html; } };
+  put(".kid-name span", esc(b.name));
+  put(".kid-name b", b.stars.map(got => got ? "★" : "☆").join(""));
+  put(".kid-what", `${b.face} ${esc(b.level)}`);
+  return el;
+}
+function paintBakery() {
+  const bakers = board.bakers || [], box = $("cakes");
+  if (bakers.length && cakeColours === "no") {
+    cakeColours = "asking";
+    fetch("/cake/overview").then(r => r.json()).then(o => { CakeArt.setPalette(o.palette); cakeColours = "yes"; }).catch(() => { cakeColours = "no"; });
+  }
+  for (const [who, el] of bakerEls) if (!bakers.some(b => b.who === who)) { el.remove(); bakerEls.delete(who); }
+  bakers.forEach((b, i) => { const el = paintBaker(b); if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  const html = bakers.length ? `<span class="chip bake">🎂 ${bakers.length} baking</span>` : "";
+  if ($("bakeCount").was !== html) { $("bakeCount").was = html; $("bakeCount").innerHTML = html; }
+  splitSide();
+  fitBakery();
+}
+// 💻 Our coders, 🎂 the Bakery and 🐾 the ranch share the right column by how many kids are in each
+// (a quarter each at least when two show, a fifth when all three do).
+function splitSide() {
+  const coders = board.kids.filter(coding).length, bakers = (board.bakers || []).length, ranchers = (board.ranchers || []).length;
+  $("bakery").hidden = !bakers;
+  $("ranchy").hidden = !ranchers;
+  $("coders").hidden = bakers + ranchers > 0 && !coders;
+  const parts = [["coders", coders], ["bakery", bakers], ["ranchy", ranchers]].filter(([id]) => !$(id).hidden);
+  if (parts.length < 2) { for (const [id] of parts) $(id).style.flexGrow = ""; return; }
+  const least = parts.length === 2 ? .25 : .28, all = parts.reduce((t, [, n]) => t + n, 0) || 1;
+  const share = parts.map(([, n]) => Math.max(least, n / all));
+  const over = share.reduce((t, s) => t + s, 0) - 1, room = share.reduce((t, s) => t + s - least, 0) || 1;
+  parts.forEach(([id], i) => { $(id).style.flexGrow = 2.7 * (share[i] - over * (share[i] - least) / room); });
+}
+// The most columns and the biggest cards that let every card fit (tall: how tall a card may be for its width).
+function fitCards(box, tall) {
+  const n = Math.max(1, box.children.length), w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
+  let best = null;
+  for (let cols = 1; cols <= 8; cols++) {
+    const rows = Math.ceil(n / cols), cw = (w - (cols - 1) * 7) / cols, ch = Math.min(cw * tall, (h - (rows - 1) * 7) / rows);
+    if (!best || Math.min(cw, ch) > best.size) best = {size: Math.min(cw, ch), cols, ch, cw};
+  }
+  box.style.setProperty("--cols", best.cols);
+  box.style.setProperty("--row", Math.floor(best.ch) + "px");
+  box.style.setProperty("--k", Math.max(.6, Math.min(1.6, best.cw / 190)));
+  return best;
+}
+function fitBakery() { fitCards($("cakes"), 1.2); }
+new ResizeObserver(fitBakery).observe($("cakes"));
+let bakeDrawn = 0;
+function bakeFrame(now) {
+  requestAnimationFrame(bakeFrame);
+  if (document.hidden || $("bakery").hidden || cakeColours !== "yes" || now - bakeDrawn < 50) return;
+  bakeDrawn = now;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (const el of bakerEls.values()) {
+    const c = el.firstChild, w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) continue;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const t = (now - el.from) / el.stepMs, n = el.steps.length, k = Math.min(n, Math.floor(t)), baking = !!el.from && k < n;
+    const state = baking ? "ran" : now < el.until ? "won" : "";
+    const cls = "baker" + (state ? " " + state : "");
+    if (el.className !== cls) el.className = cls;
+    const pop = state === "ran" ? "🎂 Baking!" : state === "won" ? `${el.face} Happy!` : "";
+    if (el.lastChild.textContent !== pop) el.lastChild.textContent = pop;
+    const tiers = baking ? CakeArt.replay(el.steps, k + 1) : el.cake || [CakeArt.newTier()];
+    const anim = baking ? {do: el.steps[k].do, tier: tiers.length - 1, u: t - k} : null;
+    CakeArt.draw(g, w, h, {tiers, fit: el.cake || tiers, stand: el.stand, anim, now, floor: h * .78});
+  }
+}
+requestAnimationFrame(bakeFrame);
+// ---- 🐾 On the ranch: kids on the Ranch tab, each card playing their newest day small -----------
+// The drawing is the student page's own (RanchArt from /pixel/ranch.js). The board never sends code
+// or a day that went wrong; before a kid's first day this lesson, the card shows their ranch as it is.
+const rancherEls = new Map();
+function ranchScene(r) {
+  const src = r.day ? r.day.start : r.now, kinds = {};
+  for (const [k, e] of Object.entries((r.day && r.day.kinds) || {})) kinds[k] = {emoji: e};
+  const pets = {};
+  for (const p of RanchArt.petList(src.pets)) pets[p.id] = Object.assign({}, p, {emoji: p.emoji || (kinds[p.kind] || {}).emoji});
+  const w = r.day ? r.day.w : r.now.w, h = r.day ? r.day.h : r.now.h;
+  return {w, h, cells: JSON.parse(JSON.stringify(src.cells)), pets, kinds, yard: r.yard || [], palPic: RanchArt.palPicture(r.pal),
+          pal: {x: 0, y: 0, px: 0, py: 0}, small: true, still: true, fx: [], pops: {}, nameMin: 60};     // names only where they fit
+}
+function paintRancher(r) {
+  let el = rancherEls.get(r.who);
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "rancher";
+    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="baker-words"><div class="kid-name"><span></span><b></b></div></div><div class="kid-pop"></div>`;
+    el.dayN = r.day ? r.day.n : 0;           // a day from before this card: shown as it ended, no replay
+    el.steps = []; el.from = el.until = 0;
+    el.scene = ranchScene(r);
+    if (r.day) for (const st of r.day.steps) RanchArt.stepScene(el.scene, st);
+    rancherEls.set(r.who, el);
+  }
+  if (r.day && r.day.n !== el.dayN) {         // they just ran a day: it plays again, step by step
+    el.dayN = r.day.n;
+    el.scene = ranchScene(r);
+    el.steps = r.day.steps;
+    el.done = 0;
+    el.stepMs = Math.min(350, 9000 / Math.max(1, el.steps.length));
+    el.from = performance.now();
+    el.until = el.from + el.steps.length * el.stepMs + 6000;
+    el.after = r.day.perfect ? "💯 Perfect day!" : r.day.hearts ? `❤️ +${r.day.hearts}` : "";
+  } else if (!r.day && !el.from) el.scene = ranchScene(r);
+  el.scene.yard = r.yard || [];
+  el.dirty = true;
+  const put = (sel, html) => { const t = el.querySelector(sel); if (t.was !== html) { t.was = html; t.innerHTML = html; } };
+  put(".kid-name span", esc(r.name));
+  put(".kid-name b", `📖 ${r.found}/${r.of} · 🐾 ${r.creatures}`);
+  return el;
+}
+function paintRanch() {
+  const ranchers = board.ranchers || [], box = $("ranches");
+  for (const [who, el] of rancherEls) if (!ranchers.some(r => r.who === who)) { el.remove(); rancherEls.delete(who); }
+  ranchers.forEach((r, i) => { const el = paintRancher(r); if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  const html = ranchers.length ? `<span class="chip ranch">🐾 ${ranchers.length} ranching</span>` : "";
+  if ($("ranchCount").was !== html) { $("ranchCount").was = html; $("ranchCount").innerHTML = html; }
+  const goal = board.ranch_goal;
+  $("ranchGoal").hidden = !goal;
+  if (goal) {
+    $("ranchGoalWords").textContent = `🏆 Class goal: ❤️ ${goal.have} of ${goal.need}`;
+    $("ranchGoalBar").style.width = Math.min(100, goal.have / Math.max(1, goal.need) * 100) + "%";
+  }
+  splitSide();
+  fitRanches();
+}
+// A ranch card keeps most of its height for the ranch picture: its words are one short line.
+function fitRanches() {
+  const best = fitCards($("ranches"), .9);
+  if (best) $("ranches").style.setProperty("--k", Math.max(.8, Math.min(1.4, best.cw / 200, best.ch / 120)));
+  $("ranches").classList.toggle("narrow", !!best && best.cw < 200);       // narrow cards: the name only
+  for (const el of rancherEls.values()) el.dirty = true;
+}
+new ResizeObserver(fitRanches).observe($("ranches"));
+let ranchDrawn = 0;
+function ranchFrame(now) {
+  requestAnimationFrame(ranchFrame);
+  if (document.hidden || $("ranchy").hidden || !window.RanchArt || now - ranchDrawn < 60) return;
+  ranchDrawn = now;
+  for (const el of rancherEls.values()) {
+    const c = el.firstChild;
+    if (!c.clientWidth || !c.clientHeight) continue;
+    const k = el.from ? Math.min(el.steps.length, Math.floor((now - el.from) / el.stepMs)) : 0;
+    while (el.from && el.done < k) RanchArt.stepScene(el.scene, el.steps[el.done++]);
+    const playing = !!el.from && el.done < el.steps.length, state = playing ? "ran" : el.from && now < el.until && el.after ? "won" : "";
+    if (el.state !== state) {
+      el.state = state;
+      el.className = "rancher" + (state ? " " + state : "");
+      el.lastChild.textContent = state === "ran" ? "🐾 A new day!" : state === "won" ? el.after : "";
+      el.dirty = true;
+    }
+    if (playing || el.dirty) { RanchArt.drawRanch(c, el.scene, now); el.dirty = playing; }
+  }
+}
+requestAnimationFrame(ranchFrame);
+async function pollBoard() {
+  const data = await fetch(`/pixel/class?after=${boardAfter}&have=${Object.keys(palLooks).join(",")}`).then(r => r.json()).catch(() => null);
+  if (data && data.n < boardAfter) boardAfter = 0;          // the server restarted: ask again from the start
+  else if (data) {
+    Object.assign(palLooks, data.pals);
+    if (data.lane_on) laneOn = new Set(data.lane_on);
+    const opening = board.n < 0;
+    board = data;
+    for (const s of data.shows) { boardAfter = Math.max(boardAfter, s.n); gotShow(s, opening); }
+    boardAfter = Math.max(boardAfter, data.n);
+    const used = new Set(data.kids.map(k => k.look));
+    for (const look of Object.keys(palLooks)) if (!used.has(look)) { delete palLooks[look]; delete headPics[look]; }
+    paintBoard();
+    paintBakery();
+    paintRanch();
+    pickBig();
+    layoutSlots();
+  }
+  setTimeout(pollBoard, 1500);
+}
+
+// ---- 🎬 Show time: the newest show from each student's missions, one after the other ----------
+// New ones go first. When there's nothing new, the ones from this lesson come round again.
+// In the strip there is one; when the shows are big there is one spot per kid coding (up to four),
+// each with that kid's newest show, or their pal while they're still writing it.
+const SLOTS_MAX = 4, slots = [];
+let showWaiting = [], showPool = [];
+function gotShow(s, opening) {
+  showPool = showPool.filter(x => x.who !== s.who).concat(s).slice(-16);
+  if (!opening && s.what !== "again") showWaiting = showWaiting.filter(x => x.who !== s.who).concat(s).slice(-6);
+}
+const SHOW_WORD = {first: "finished", fix: "fixed the bug in", turn: "changed", again: "played", free: "made a show:"};
+const waitOrSkip = (sl, ms) => new Promise(done => { const t = setTimeout(() => done(false), ms); sl.skip = () => { clearTimeout(t); done(true); }; });
+function makeSlot() {
+  const el = document.createElement("div");
+  el.className = "show-slot";
+  el.innerHTML = `<div class="slot-title"></div><div class="slot-body"><div class="shows-stage"><canvas aria-label="A student's show"></canvas><div class="shows-stars" hidden></div></div><div class="shows-code"></div></div><div class="slot-note"></div>`;
+  $("showsBody").append(el);
+  const q = sel => el.querySelector(sel);
+  const sl = {el, note: q(".slot-note"), title: q(".slot-title"), body: q(".slot-body"), host: q(".shows-stage"), stars: q(".shows-stars"), code: q(".shows-code"), now: null, rows: [], skip: null, text: ""};
+  sl.stage = PalStage.create(q("canvas"), sl.host, {quiet: true});
+  sl.stage.fresh();
+  sl.stage.setPal(PIP);
+  return sl;
+}
+const SLOT_STAGE_MIN = 280;      // more shows at once only while each stage is still this wide
+const slotGrid = k => k === 4 ? [2, 2] : [k, 1];
+const codingNow = () => board.kids.filter(coding);
+function slotCount() {
+  if (!$("page").classList.contains("code")) return 1;
+  const box = $("showsBody"), w = box.clientWidth, h = box.clientHeight;
+  let k = Math.max(1, Math.min(SLOTS_MAX, codingNow().length));      // as many as are coding: one kid, one big show
+  for (; k > 1; k--) {
+    const [cols, rows] = slotGrid(k), sw = (w - 12 * (cols - 1)) / cols, sh = (h - 12 * (rows - 1)) / rows - 100;      // a title and two lines of code
+    if (Math.min(sw, sh * 16 / 9) >= SLOT_STAGE_MIN) break;
+  }
+  return k;
+}
+function setSlotTitle(sl, html) {
+  sl.text = html;
+  sl.title.innerHTML = html;
+  if (sl === slots[0] && slotCount() === 1) $("showTitle").innerHTML = html;
+}
+function layoutSlots() {
+  const k = slotCount();
+  while (slots.length < k) { const sl = makeSlot(); slots.push(sl); runSlot(sl); }
+  slots.forEach((sl, i) => {
+    const off = i >= k;
+    if (off && !sl.el.hidden && sl.skip) sl.skip();      // put away: its show stops and it waits
+    sl.el.hidden = off;
+  });
+  const body = $("showsBody");
+  body.classList.toggle("many", k > 1);
+  body.style.setProperty("--slot-cols", slotGrid(k)[0]);
+  body.style.setProperty("--slot-rows", slotGrid(k)[1]);
+  const n = codingNow().length;
+  $("showTitle").innerHTML = k > 1 ? `💻 ${n} coding now${n > k ? ` · ${k} at a time` : ""}` : slots[0].text || "🎬 Show time!";
+  fitShow();
+}
+function lightShow(sl, n) {
+  sl.rows.forEach((row, i) => row.classList.toggle("run", i + 1 === n));
+  const row = sl.rows[n - 1], box = sl.code;
+  if (row && (row.offsetTop < box.scrollTop || row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight)) box.scrollTop = Math.max(0, row.offsetTop - box.clientHeight / 3);
+}
+async function runSlot(sl) {
+  for (;;) {
+    const on = !sl.el.hidden, busy = new Set(slots.filter(x => x !== sl && !x.el.hidden && x.now).map(x => x.now.who));
+    let s = null;
+    if (on) {
+      const i = showWaiting.findIndex(x => !busy.has(x.who));
+      const kid = i < 0 && nextCoder(sl, codingNow().filter(k => !busy.has(k.who)));
+      if (i >= 0) s = showWaiting.splice(i, 1)[0];
+      else if (kid) {
+        const theirs = showPool.find(x => x.who === kid.who);
+        sl.who = kid.who;
+        if (!theirs || sl.wasShow) { sl.wasShow = false; await liveCard(sl, kid); continue; }
+        s = theirs;
+      } else if (!codingNow().length) s = showPool.find(x => x !== sl.now && !busy.has(x.who)) || null;
+    }
+    if (!s) {
+      sl.rows = [];
+      if (!on) sl.now = null;
+      else if (!sl.now) {
+        sl.code.textContent = "Press Show time! in a mission, and your show plays here.";
+        setSlotTitle(sl, "💻 Everyone's coding! Press ▶ Show time! and your show plays here.");
+        sl.note.innerHTML = "Everyone types Python in their missions. Their code runs here.";
+        fitSlot(sl);
+      }
+      await waitOrSkip(sl, 1500);
+      if (!showPool.length) continue;
+      sl.now = null;
+      continue;
+    }
+    showPool = showPool.filter(x => x !== s).concat(s);      // to the back of the line
+    sl.now = s; sl.who = s.who; sl.wasShow = true;
+    const name = (board.kids.find(k => k.who === s.who) || s).name;      // a name they've hidden since stays hidden
+    setSlotTitle(sl, `🎬 <span style="color:#ffd27a">${esc(name)}</span> ${SHOW_WORD[s.what]} ${s.icon} ${esc(s.mission)}`);
+    sl.stars.hidden = true;
+    sl.code.style.whiteSpace = "";
+    sl.code.innerHTML = s.code.split("\n").map((text, i) => `<div class="show-line"><span class="ln">${i + 1}</span><span class="tx">${paintShowLine(text)}</span></div>`).join("");
+    sl.code.scrollTop = 0;
+    sl.note.innerHTML = `Real Python, typed by ${esc(name)}. The <mark>yellow line</mark> is running.`;
+    sl.rows = [...sl.code.children];
+    fitSlot(sl);
+    sl.stage.fresh();
+    sl.stage.setPal(s.pal);
+    sl.stage.state.scene = "stage";
+    const over = waitOrSkip(sl, 25000);           // a very long show makes room for the next one
+    await waitFirst([sl.stage.play(s.steps, {onStep(st) { if (st.line && sl.now === s) lightShow(sl, st.line); }}), over]);
+    sl.stage.stop();
+    lightShow(sl, 0);
+    if (sl.el.hidden) continue;
+    sl.stars.textContent = s.stars ? `${"⭐".repeat(s.stars)} Well done, ${name}!` : `👏 Well done, ${name}!`;
+    sl.stars.hidden = false;
+    await waitOrSkip(sl, 3500);
+  }
+}
+const waitFirst = list => Promise.race(list);
+// Whose turn in a spot: while every coder has a spot, each keeps theirs; with more, they take turns in name order.
+let coderLast = "";
+function nextCoder(sl, free) {
+  if (!free.length) return null;
+  const all = codingNow();
+  if (all.length <= slotCount()) { const same = free.find(k => k.who === sl.who); if (same) return same; }
+  const at = all.findIndex(k => k.who === coderLast), pick = free.find(k => all.indexOf(k) > at) || free[0];
+  coderLast = pick.who;
+  return pick;
+}
+// A kid still writing their code: their own pal, their mission and how many lines are in.
+// It stays until they press Show time!, stop coding, or (when the spots take turns) 8 seconds pass.
+async function liveCard(sl, kid) {
+  sl.now = {who: kid.who};
+  sl.rows = [];
+  sl.stars.hidden = true;
+  sl.stage.stop();
+  sl.stage.fresh();
+  sl.stage.setPal(palLooks[kid.look] || PIP);
+  sl.stage.state.scene = "stage";
+  const until = performance.now() + 8000;
+  for (let first = true; ; first = false) {
+    const k = codingNow().find(x => x.who === kid.who);
+    if (!k || sl.el.hidden || showWaiting.some(x => x.who === kid.who)) break;
+    if (!first && performance.now() > until && codingNow().length > slotCount()) break;
+    setSlotTitle(sl, `💻 <span style="color:#ffd27a">${esc(k.name)}</span> is coding ${k.icon} ${esc(k.mission)}`);
+    const words = (k.py ? `🐍 Writing Python: ${k.py}\n` : "🐍 Writing Python\n") +
+      (k.lines ? `✏️ ${Math.min(k.lines[0], k.lines[1])} of ${k.lines[1]} line${k.lines[1] === 1 ? "" : "s"} typed` : "✏️ Making their own show");
+    if (sl.code.textContent !== words) { sl.code.textContent = words; sl.code.style.whiteSpace = "pre-line"; fitSlot(sl); }
+    sl.note.innerHTML = `${esc(k.name)} is typing real Python. When it works, it runs here.`;
+    if (await waitOrSkip(sl, 1000)) break;      // ⏭ Next
+  }
+  sl.now = null;
+}
+$("showNext").addEventListener("click", () => { for (const sl of slots) if (sl.skip) sl.skip(); });
+// 💻 Code can be put away, so nobody copies an answer from the board.
+let showCode = true;
+try { showCode = localStorage.getItem("pixelShowCode") !== "0"; } catch (_) {}
+function paintShowCode() {
+  $("shows").classList.toggle("nocode", !showCode);
+  $("showCode").setAttribute("aria-pressed", showCode);
+  fitShow();
+}
+$("showCode").addEventListener("click", () => {
+  showCode = !showCode;
+  try { localStorage.setItem("pixelShowCode", showCode ? "1" : "0"); } catch (_) {}
+  paintShowCode();
+});
+// Big: the stage on top and the code under it, only as tall as the code (up to 45%); the stage gets the rest.
+function fitSlot(sl) {
+  const box = sl.body, big = $("page").classList.contains("code"), w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
+  box.style.flexDirection = big ? "column" : "row";
+  box.style.alignItems = big ? "center" : "";
+  let codeH = 0;
+  if (big && showCode) {       // as wide as its longest line (wrapping only past the slot's width), then as tall as that
+    Object.assign(sl.code.style, {flex: "none", height: "auto", width: "max-content", maxWidth: "100%"});
+    sl.code.style.width = Math.min(w, Math.ceil(sl.code.offsetWidth) + 2) + "px";
+    codeH = Math.ceil(Math.min(Math.max(sl.code.scrollHeight, 40), h * .45));
+    sl.code.style.height = codeH + "px";
+  } else Object.assign(sl.code.style, {flex: "", height: "", width: "", maxWidth: ""});
+  const wide = big ? Math.min(w, (showCode ? h - codeH - 10 : h) * 16 / 9) : Math.min(showCode ? w * .55 : w, h * 16 / 9);
+  sl.host.style.width = Math.floor(wide) + "px";
+  sl.host.style.height = Math.floor(wide * 9 / 16) + "px";
+  sl.host.style.flex = "none";
+  sl.host.style.alignSelf = big ? "center" : "flex-start";
+  if (big && showCode) sl.code.style.width = Math.max(parseFloat(sl.code.style.width), Math.floor(wide)) + "px";
+}
+function fitShow() { slots.forEach(fitSlot); }
+new ResizeObserver(() => { if (slots.length) layoutSlots(); }).observe($("showsBody"));
+
+// ---- 🖼️ The Gallery: every pal and Museum painting, one big at a time, 🌟 class favourites first ----
+// Counts never come here: the server only says which few are favourites.
+const Gallery = (() => {
+  const LETTERS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const SLIDE_MS = 8000;
+  let works = [], kit = null, at = -1, on = false, timer = 0, asked = 0, theme = "";
+  function draw(cv, w) {
+    const g = cv.getContext("2d");
+    if (w.kind === "pal") {
+      cv.width = cv.height = w.pic.size;
+      Array.from(w.pic.frame).forEach((ch, i) => {
+        if (ch === ".") return;
+        g.fillStyle = w.pic.palette[LETTERS.indexOf(ch)];
+        g.fillRect(i % w.pic.size, Math.floor(i / w.pic.size), 1, 1);
+      });
+      return;
+    }
+    const [aw, ah] = (kit.sizes || []).find(([sw, sh]) => sw * sh === w.art.length) || [kit.w, kit.h];
+    cv.width = aw; cv.height = ah;
+    for (let i = 0; i < w.art.length; i++) {
+      const c = kit.inks.indexOf(w.art[i]);
+      g.fillStyle = c >= 0 ? kit.colours[c] : kit.paper;
+      g.fillRect(i % aw, Math.floor(i / aw), 1, 1);
+    }
+  }
+  async function load() {
+    asked = performance.now();
+    const out = await fetch("/pixel/gallery").then(r => r.json()).catch(() => null);
+    if (!out || !out.works) return;
+    const was = works[at] && works[at].id;
+    kit = out.paint;
+    theme = out.theme || "";
+    const themed = out.works.filter(w => w.theme), favs = out.works.filter(w => w.fav && !w.theme), rest = out.works.filter(w => !w.fav && !w.theme);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    works = themed.concat(favs, rest);          // 🏛️ Opening day: the week's theme first
+    at = Math.max(0, works.findIndex(w => w.id === was));
+    paintFavs();
+  }
+  function paintFavs() {
+    const favs = works.filter(w => w.fav);
+    $("gbFavs").innerHTML = favs.length ? favs.map((w, i) => `<div><canvas data-fav="${i}"></canvas><span>🌟 ${esc(w.title || (w.kind === "pal" ? "Pal" : "Painting"))}<small>by ${esc(w.by)}</small></span></div>`).join("")
+      : `<p>🌟 Class favourites show here once friends give them stars.</p>`;
+    $("gbFavs").querySelectorAll("canvas[data-fav]").forEach(cv => draw(cv, favs[+cv.dataset.fav]));
+  }
+  function slide() {
+    if (!works.length) return;
+    at = (at + 1) % works.length;
+    const w = works[at], pic = $("gbPic"), stage = document.querySelector(".gb-stage").getBoundingClientRect();
+    draw(pic, w);
+    pic.classList.toggle("art", w.kind === "art");
+    const room = Math.max(120, Math.min(stage.width - 60, stage.height - 160));
+    const scale = Math.max(1, Math.floor(room / Math.max(pic.width, pic.height)));
+    pic.style.width = pic.width * scale + "px";
+    pic.style.height = pic.height * scale + "px";
+    $("gbTitle").textContent = w.title || (w.kind === "pal" ? "A pal" : "A painting");
+    $("gbBy").textContent = `by ${w.by}`;
+    document.querySelector(".gb-fav").hidden = !w.fav;
+    const th = document.querySelector(".gb-theme");         // 🏛️ Opening day: the week's theme paintings come first, and say so
+    th.hidden = !w.theme;
+    th.textContent = w.theme ? `🏛️ Opening day: ${theme}` : "";
+    const slideEl = document.querySelector(".gb-slide");
+    slideEl.style.animation = "none"; void slideEl.offsetWidth; slideEl.style.animation = "";
+    $("gbDots").innerHTML = works.length <= 40 ? works.map((_, i) => `<i class="${i === at ? "on" : ""}"></i>`).join("") : "";
+  }
+  async function tick() {
+    if (!on) return;
+    if (performance.now() - asked > 20000) await load();
+    slide();
+    timer = setTimeout(tick, SLIDE_MS);
+  }
+  function show(want) {
+    if (want === on) return;
+    on = want;
+    $("galleryBig").hidden = !on;
+    clearTimeout(timer);
+    if (!on) return;
+    const head = document.querySelector(".meter-row").getBoundingClientRect();
+    $("galleryBig").style.top = head.bottom + 12 + "px";
+    at = -1;
+    load().then(tick);
+  }
+  load();
+  setInterval(() => { if (!on) load(); }, 60000);       // 🔁 Take turns needs to know if there is anything to show
+  return {show, count: () => works.length};
+})();
+
+// ---- What is big: the Hang out, or the shows. Auto picks where most of the class is -----------
+let bigMode = "auto", bigAsk = 0;
+try { bigMode = localStorage.getItem("pixelShowBig") || "auto"; } catch (_) {}
+function setBig(code) {
+  const page = $("page");
+  if (page.classList.contains("code") === code) return;
+  page.classList.toggle("code", code);
+  // The two boxes change places in the page itself, so each keeps its canvas.
+  if (code) { $("strip").prepend($("roomBox")); page.insertBefore($("shows"), $("strip")); $("shows").style.gridArea = "big"; }
+  else { page.insertBefore($("roomBox"), $("strip")); $("side").append($("shows")); $("shows").style.gridArea = ""; }
+  fit(); layoutSlots();
+}
+function bigPick(mode) {
+  bigMode = mode;
+  bigAsk = 0;
+  try { localStorage.setItem("pixelShowBig", mode); } catch (_) {}
+  pickBig();
+}
+// 🔁 Take turns: Hang out, Shows and the Gallery each get TURN_MS, skipping any with nothing to show.
+const TURN_MS = 40000;
+let turnAt = 0, turnScreen = "hang";
+function turnHas(name) {
+  if (name === "hang") return !$("closed") || $("closed").hidden;
+  if (name === "code") return board.kids.some(k => k.view === "stage") || !!showPool.length;
+  if (name === "gallery") return Gallery.count() > 0;
+  return false;
+}
+function turnStep(skip) {
+  const order = ["hang", "code", "gallery"];
+  for (let i = 1; i <= order.length; i++) {
+    const next = order[(order.indexOf(turnScreen) + i) % order.length];
+    if (turnHas(next) || i === order.length) { turnScreen = next; break; }
+  }
+  turnAt = performance.now();
+  if (skip) pickBig();
+}
+function showScreen(name) {
+  Gallery.show(name === "gallery");
+  if (name !== "gallery") setBig(name === "code");
+}
+function pickBig() {
+  for (const b of document.querySelectorAll("#views [data-big]")) b.setAttribute("aria-pressed", b.dataset.big === bigMode);
+  $("turnNext").hidden = bigMode !== "turns";
+  if (bigMode === "turns") {
+    if (!turnAt) turnAt = performance.now();
+    if (performance.now() - turnAt > TURN_MS || !turnHas(turnScreen)) turnStep();
+    return showScreen(turnScreen);
+  }
+  Gallery.show(bigMode === "gallery");
+  if (bigMode === "gallery") return;
+  if (bigMode !== "auto") return setBig(bigMode === "code");
+  const hang = people.length, coding = board.kids.filter(k => k.view === "stage").length;
+  // Just coding, nobody in the Hang out: the code goes big straight away, even before the first show.
+  const want = !(game && game.phase !== "results") && coding > hang && (!!showPool.length || !hang);
+  if (want === $("page").classList.contains("code")) { bigAsk = 0; return; }
+  if (!bigAsk) bigAsk = performance.now();
+  if (performance.now() - bigAsk > 12000 || !hang) { bigAsk = 0; setBig(want); }     // only once it has been so for a while
+}
+$("views").addEventListener("click", e => { const b = e.target.closest("[data-big]"); if (b) bigPick(b.dataset.big); });
+$("turnNext").addEventListener("click", () => turnStep(true));
+setInterval(() => {         // the turn tag counts down, and the next screen comes on time even with no news
+  if (bigMode !== "turns") { $("turnTag").hidden = true; return; }
+  const left = Math.max(0, Math.ceil((TURN_MS - (performance.now() - turnAt)) / 1000));
+  $("turnTag").hidden = false;
+  $("turnTag").textContent = `🔁 Next screen in ${left}s`;
+  if (!left) pickBig();
+}, 1000);
+layoutSlots();
+paintShowCode();
+pickBig();
+pollBoard();
+
+const goalReached = {};
+// News about code goes first: finished, bug fixed, mastered, lines written, quiz, shows, code races, chests opened by code.
+const CODING_NEWS = /^(⭐ .* finished |🐞 .* fixed |💎 |💻 |🔮 |🎬 |🎨 .* did Your turn|🧰 .* code open|🕹️ |🎓 |🎯 Class goal|🏆 Class goal)/u;
+let teamWas = null;
+let bdPlayed = "", bdStage = null;    // 🐛 the fixed program plays once per Bug of the day, then again every few seconds
+async function playBugFix(bd) {
+  bdPlayed = bd.bid;
+  if (!bdStage) bdStage = PalStage.create($("bdStage"), $("bdHost"), {quiet: true});
+  while (bdPlayed === bd.bid && !$("bdBig").hidden) {
+    bdStage.fresh();
+    bdStage.setPal(PIP);
+    bdStage.state.scene = "stage";
+    await bdStage.play(bd.steps);
+    await new Promise(r => setTimeout(r, 2500));
+  }
+  bdStage.stop();
+}                 // 🏆 was the class goal done at the last look (null: no goal seen yet)
+// 🐲 The Bug monster: one health bar for the class, no names. A big card for 8 s when it comes and when it falls.
+let monsterWas = null, monsterBigTimer = 0;
+function paintMonster(m) {
+  $("monsterBar").hidden = !m;
+  document.body.classList.toggle("monster-on", !!m);
+  if (!m) { monsterWas = null; $("monsterBig").hidden = true; return; }
+  $("monsterFill").style.width = `${Math.max(0, 100 * m.left / m.max)}%`;
+  $("monsterWords").textContent = m.beaten ? "🎉 Beaten!" : `${m.left} ${m.left === 1 ? "hit" : "hits"} to go`;
+  $("monsterBar").querySelector(".face").textContent = m.beaten ? "😵" : "🐲";
+  const fresh = !monsterWas || monsterWas.mid !== m.mid, fell = m.beaten && monsterWas && !monsterWas.beaten && !fresh;
+  if (monsterWas && !fresh && m.left < monsterWas.left) {
+    $("monsterBar").classList.remove("hit"); void $("monsterBar").offsetWidth; $("monsterBar").classList.add("hit");
+  }
+  if ((fresh && !m.beaten) || fell) {
+    $("monsterFace").textContent = fell ? "🎉" : "🐲";
+    $("monsterTitle").textContent = fell ? "We beat the Bug monster!" : "A Bug monster is here!";
+    $("monsterMore").textContent = fell ? `${m.helpers} of us hit it with code. 🪙 ${m.prize} and a 🎟️ golden ticket for every one!` : `Every mission you finish is a hit. It needs ${m.max}. Beat it together!`;
+    $("monsterBig").hidden = false;
+    clearTimeout(monsterBigTimer);
+    monsterBigTimer = setTimeout(() => { $("monsterBig").hidden = true; }, 8000);
+  }
+  monsterWas = m;
+}
+
+async function refresh() {
+  const over = await fetch("/pixel/overview").then(r => r.json()).catch(() => null);
+  if (!over) return;
+  $("address").textContent = over.address;
+  const news = over.feed.slice().reverse().map(f => ({text: f.text, coding: CODING_NEWS.test(f.text)}));
+  $("feed").innerHTML = news.filter(f => f.coding).concat(news.filter(f => !f.coding)).map(f => `<li${f.coding ? ' class="coding"' : ""}>${esc(f.text)}</li>`).join("");
+  rushEnd = over.rush ? Date.now() + over.rush * 1000 : 0;
+  const goal = over.goal;            // 🎯 counts only: nobody is named
+  const reached = !!(goal && goal.of && goal.done >= goal.of), was = goalReached[goal ? goal.key : ""];
+  if (goal) goalReached[goal.key] = reached;
+  if (reached && was === false) {    // it just happened, while this page watched: a big moment for 8 s
+    $("goalDoneWhat").textContent = `All ${goal.of} of us finished ${goal.icon} ${goal.name}!`;
+    $("goalDone").hidden = false;
+    setTimeout(() => { $("goalDone").hidden = true; }, 8000);
+  }
+  paintMonster(over.monster);
+  const sr = over.symbol_race;       // ⌨️ one class total: nobody is named
+  $("srBig").hidden = !sr;
+  if (sr) {
+    $("srTitle").textContent = sr.focus ? `🎯 First, everyone: only ${sr.focus}` : sr.left ? `⌨️ Symbol race! ${sr.left} s left` : "🏁 Symbol race: together we typed";
+    $("srTotal").textContent = sr.total;
+    const beat = sr.best && sr.total > sr.best ? " · 🏆 A new class best!" : sr.last && sr.total > sr.last ? " · 🎉 We beat last time!"
+      : sr.last ? ` · Last time: ${sr.last}${sr.best > sr.last ? ` · Our best: ${sr.best}` : ""}` : "";
+    $("srMore").textContent = `symbols · ${sr.kids} racing${beat}`;
+    $("srMissing").innerHTML = sr.missing.length && sr.missing.length < 11 ? `Nobody has typed yet: ${sr.missing.map(() => "<code></code>").join("")}` : "";
+    $("srMissing").querySelectorAll("code").forEach((c, i) => { c.textContent = sr.missing[i]; });
+    if (sr.next_focus) {           // 🎯 after the race: the key to practise, and the next race starts with it
+      $("srMissing").innerHTML = `🎯 Our slowest key: <code></code> The next race starts with it!`;
+      $("srMissing").querySelector("code").textContent = sr.next_focus;
+    }
+  }
+  const cp = over.class_puzzle;      // 🧩 counts only, no names
+  $("cpBig").hidden = !cp;
+  if (cp) {
+    $("cpTitle").textContent = cp.done ? `🎉 We did it together! ${cp.name}` : `🧩 Class puzzle: ${cp.name}`;
+    $("cpJob").textContent = cp.job;
+    $("cpPlaced").textContent = cp.placed.join("\n");
+    $("cpWrong").textContent = cp.wrong ? `❌ Not ${cp.wrong} yet! Pick again.` : "";
+    const most = Math.max(1, ...cp.tiles.map(t => t.votes));
+    const was = $("cpTiles").dataset.round;
+    $("cpTiles").innerHTML = cp.tiles.map(t => `<div class="cp-tile${cp.wrong === t.text && was !== String(cp.round) ? " shake" : ""}"><code></code><i style="width:${Math.round(40 * t.votes / most)}%"></i><b>${t.votes || ""}</b></div>`).join("");
+    $("cpTiles").querySelectorAll("code").forEach((c, i) => { c.textContent = cp.tiles[i].text; });
+    $("cpTiles").dataset.round = cp.round;
+    $("cpMore").textContent = cp.done ? "Every line in order, together." : `${cp.placed.length ? "Which line comes next?" : "Which line comes first?"} Pick on your screen! · ${cp.voted} picked`;
+  }
+  const ls = over.line_show;         // 🧪 the teacher's line and what Python says
+  $("lsBig").hidden = !ls;
+  if (ls) {
+    $("lsLine").textContent = ls.line;
+    $("lsSaid").textContent = ls.error ? `🤔 ${ls.error}` : `➜ ${ls.said}`;
+    $("lsSaid").classList.toggle("bad", !!ls.error);
+  }
+  const sw = over.short_wall;        // ⛳ names only once the teacher shows them
+  $("swBig").hidden = !sw;
+  if (sw) {
+    $("swTitle").textContent = `⛳ Shortest code: ${sw.name}`;
+    $("swAsk").textContent = `They all work! Pip's answer has ${sw.pip} lines. How do the short ones do it?`;
+    $("swRow").innerHTML = sw.answers.map(() => `<div><pre></pre><b></b></div>`).join("");
+    $("swRow").querySelectorAll(":scope > div").forEach((box, i) => {
+      const a = sw.answers[i];
+      box.querySelector("pre").textContent = a.code;
+      box.querySelector("b").textContent = `${a.lines} line${a.lines === 1 ? "" : "s"}${a.name ? ` · ${a.name}` : ""}`;
+    });
+  }
+  const bd = over.bug_day;           // 🐛 counts only: nobody is named
+  $("bdBig").hidden = !bd;
+  if (bd) {
+    $("bdTitle").textContent = `🐛 Bug of the day: ${bd.title}`;
+    $("bdAsk").textContent = bd.reveal ? `${bd.voted} voted. The bug is on line ${bd.line}!` : `Which line has the bug? Tap it on your screen. ${bd.voted} voted so far.`;
+    $("bdRows").innerHTML = bd.code.split("\n").map((text, i) => `<div class="row${bd.reveal && bd.line === i + 1 ? " bug" : ""}"><i>${i + 1}</i><code></code>${bd.reveal ? `<small>${bd.counts[i]} 🙋</small>` : ""}</div>`).join("");
+    $("bdRows").querySelectorAll("code").forEach((c, i) => { c.textContent = bd.code.split("\n")[i]; });
+    $("bdFix").hidden = !bd.reveal;
+    $("bdHost").hidden = !(bd.reveal && bd.steps && bd.steps.length);
+    if (bd.reveal && bd.steps && bd.steps.length && bdPlayed !== bd.bid) playBugFix(bd);
+    if (bd.reveal) {
+      $("bdFix").innerHTML = `✅ The fix: <code></code><br>💡 <span></span>`;
+      $("bdFix").querySelector("code").textContent = bd.answer;
+      $("bdFix").querySelector("span").textContent = bd.tip;
+    }
+  }
+  const idea = over.today_idea;      // 📅 big for the first minutes after the teacher picks it
+  $("ideaBig").hidden = !(idea && idea.big);
+  if (idea && idea.big) {
+    $("ideaName").textContent = `${idea.icon} ${idea.name}`;
+    $("ideaLearn").textContent = `${idea.learn} (${idea.py})`;
+    $("ideaCode").textContent = idea.example;
+  }
+  const team = over.team_goal;       // 🏆 a learning goal: counts only
+  if (team && team.done && teamWas === false) {
+    $("goalDoneWhat").textContent = `${team.need} ${team.words} together! 🏆`;
+    $("goalDone").hidden = false;
+    setTimeout(() => { $("goalDone").hidden = true; }, 8000);
+  }
+  teamWas = team ? team.done : null;
+  $("teamCard").hidden = !team;
+  if (team) {
+    $("teamName").textContent = `${team.icon} ${team.need} ${team.words}`;
+    $("teamBar").style.width = Math.min(100, team.have / team.need * 100) + "%";
+    $("teamCount").textContent = team.done ? `🏆 We did it!${team.cups > 1 ? ` ${team.cups} cups` : ""}` : `${team.have} of ${team.need} so far`;
+  }
+  $("goalCard").hidden = !goal;
+  if (goal) {
+    $("goalName").textContent = `Everyone finishes ${goal.icon} ${goal.name}`;
+    $("goalBar").style.width = (goal.of ? Math.min(100, goal.done / goal.of * 100) : 0) + "%";
+    $("goalCount").textContent = !goal.of ? "It starts when the first of us plays today."
+      : goal.done >= goal.of ? `🎉 We did it! All ${goal.of} of us!` : `${goal.done} of ${goal.of} there. Help a friend!`;
+  }
+}
+// ⚡ The teacher's Double coins: a big countdown for the whole class.
+let rushEnd = 0;
+setInterval(() => {
+  const left = Math.ceil((rushEnd - Date.now()) / 1000), pill = $("rushPill");
+  pill.hidden = left <= 0;
+  if (left > 0) pill.textContent = `⚡ DOUBLE COINS for every mission · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+}, 1000);
+setInterval(refresh, 4000);
+refresh();
+
+// 🕹️ An Arcade game the teacher put up: it runs in the same sealed box as on students' pages,
+// and the projector's own keyboard and mouse play it. Scores played here aren't kept.
+let arcadeAfter = 0, arcadeGame = null, arcadeFrameReady = false, arcadeQueued = null;
+function arcadeToFrame(msg) {
+  const f = document.getElementById("arcadeShowFrame");
+  if (!arcadeFrameReady) { arcadeQueued = msg; f.contentWindow.postMessage({type: "ping"}, "*"); return; }
+  f.contentWindow.postMessage(msg, "*");
+}
+addEventListener("message", e => {
+  const f = document.getElementById("arcadeShowFrame");
+  if (!f || e.source !== f.contentWindow || !e.data) return;
+  if (e.data.type === "hello" && !arcadeFrameReady) {
+    arcadeFrameReady = true;
+    const q = arcadeQueued; arcadeQueued = null;
+    if (q) arcadeToFrame(q);
+  }
+});
+function arcadeScores(game) {
+  const rows = game.scores.map(r => `<li><b>${esc(r.name)}</b> ${r.score}</li>`).join("");
+  document.getElementById("arcadeShowScores").innerHTML = `<div>by <b>${esc(game.by)}</b></div><div>▶ ${game.plays} play${game.plays === 1 ? "" : "s"}</div>
+    <h3 style="margin:14px 0 0">🏆 High scores${game.low ? " (lowest wins)" : ""}</h3>${rows ? `<ol>${rows}</ol>` : "<p>No scores yet.</p>"}`;
+}
+function playArcade(game) {
+  arcadeGame = game;
+  arcadeAfter = Math.max(arcadeAfter, game.show_id);
+  document.getElementById("arcadeShowTitle").textContent = "🕹️ " + game.title;
+  arcadeScores(game);
+  document.getElementById("arcadeShow").hidden = false;
+  arcadeToFrame({type: "run", code: game.code, pics: game.pics});
+}
+function closeArcade() {
+  document.getElementById("arcadeShow").hidden = true;
+  arcadeToFrame({type: "stop"});
+}
+document.getElementById("arcadeShowClose").addEventListener("click", closeArcade);
+document.getElementById("arcadeShowAgain").addEventListener("click", () => { if (arcadeGame) arcadeToFrame({type: "run", code: arcadeGame.code, pics: arcadeGame.pics}); });
+async function pollArcade() {
+  const data = await fetch(`/pixel/arcade/show?after=${arcadeAfter}`).then(r => r.json()).catch(() => null);
+  if (!data) return;
+  if (typeof data.n === "number" && data.n < arcadeAfter) { arcadeAfter = 0; return; }   // the server restarted
+  if (data.show_id) playArcade(data);
+  else if (typeof data.n === "number") arcadeAfter = Math.max(arcadeAfter, data.n);
+}
+(async () => {
+  const first = await fetch("/pixel/arcade/show?after=999999999").then(r => r.json()).catch(() => null);
+  if (first && typeof first.n === "number") arcadeAfter = first.n;      // only games put up from now on
+  setInterval(pollArcade, 1500);
+})();
+
+// ---- 🎁 Presents from ej, opened on the board one student at a time (server.py ej_gifts_open) -------
+// The teacher presses 📺 Open them on the board; every present is already opened on the server, and this
+// plays them: the box drops in, shakes, shakes harder (glowing in the pet's rarity colour), then pops.
+const EJG_RAR = {common: ["Common", "#a99fc8"], uncommon: ["Uncommon", "#4fc46a"], rare: ["Rare", "#5ab8ff"], epic: ["Epic", "#c46bff"],
+                 legendary: ["👑 Legendary", "#ffb547"], mythic: ["🌈 Mythic", "#ff8fc7"]};
+const EJG_SIZE = {titanic: "🦕 Titanic", huge: "🐘 Huge"};
+// ms in each step: dropped in, shaking, shaking harder, 🐾 the pet out, 🛹 the ride out, 🏠 the room out (then the next one)
+const EJG_STEPS = [1300, 1500, 1500];        // ms: dropped in, shaking, shaking harder; then each card (ejgWait)
+const EJG_OPEN = 3;
+let ejg = null, ejgAfter = 0, ejgTimer = 0, ejgEndTimer = 0;
+const ejgSound = name => { try { PalStage.SFX.play(name); } catch (_) {} };
+function ejgPic(img) {
+  const cv = document.createElement("canvas");
+  if (!img) return cv;
+  cv.width = img.width * 4; cv.height = img.height * 4;
+  const g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, cv.width, cv.height);
+  return cv;
+}
+const ejgPet = (kind, shiny) => ejgPic(PalStage.petPicture(kind, 1, shiny));
+const ejgRide = key => { try { return ejgPic(PalStage.wearPicture(key)); } catch (_) { return ejgPic(null); } };
+function ejgPlay(show) {
+  clearTimeout(ejgEndTimer);
+  ejg = {show, i: 0, step: 0, paused: false};
+  $("ejgPause").textContent = "⏸ Pause";
+  $("ejGifts").hidden = false;
+  ejgKid();
+}
+/** The big words a rare thing gets, as [text, colour or "rainbow"]. */
+function ejgCalls(k, what) {
+  if (what === "pet") return [k.rarity === "mythic" && ["🌈 MYTHIC!", "rainbow"], k.shiny && ["✨ SHINY!", "#e0a31a"], k.neon && ["💡 NEON!", "#14b8c8"],
+                              k.size === "titanic" && ["🦕 TITANIC!", "#e8294f"], k.size === "huge" && ["🐘 HUGE!", "#7a5cff"]].filter(Boolean);
+  if (what === "ride") return k.ride_legend ? [["👑 LEGENDARY RIDE!", "#ffb547"]] : [];
+  return [];
+}
+function ejgCall(list) {
+  const el = $("ejgCall");
+  if (!el || !list.length) return;
+  el.innerHTML = list.map(([text, c], n) => `<span class="${c === "rainbow" ? "rainbow" : ""}" style="--c:${c};--at:${n * .25}s">${esc(text)}</span>`).join("");
+}
+function ejgKid() {
+  clearTimeout(ejgTimer);
+  const {show, i} = ejg, kids = show.kids;
+  $("ejGifts").classList.remove("all", "flash");
+  if (i >= kids.length) { ejgAll(); return; }
+  const k = kids[i], rar = EJG_RAR[k.rarity] || ["", "#ffffff"];
+  $("ejGifts").classList.toggle("hanukkah", !!k.menorah);
+  $("ejgTitle").textContent = `🎁 Presents from ${show.from}!`;
+  $("ejgCount").textContent = `${i + 1} of ${kids.length}`;
+  $("ejgNext").hidden = $("ejgPause").hidden = false;
+  $("ejgFor").innerHTML = k.menorah ? `🕎 Happy Hanukkah, ${esc(k.name)}!<small>A present from ${esc(show.from)}</small>`
+                                    : `🎁 For ${esc(k.name)}!<small>Happy holidays, from ${esc(show.from)}</small>`;
+  const [paper, ribbon, sym] = k.menorah ? ["#2f6fe4", "#e8eef7", "✡"] : ["#2a1f6e", "#ffd93b", "★"];
+  const stageEl = $("ejgStage");
+  stageEl.innerHTML = `<div id="ejgCall"></div><div class="ejg-box" style="--paper:${paper};--ribbon:${ribbon};--glow:${rar[1]}"><div class="ejg-lid"></div>` +
+    `<span class="ejg-sym l">${sym}</span><span class="ejg-sym r">${sym}</span></div><div class="ejg-got"></div>`;
+  const got = stageEl.querySelector(".ejg-got");
+  ejg.cards = k.fun ? ejgFunCards(got, k) : ejgBigCards(got, k, rar, ribbon);
+  ejg.step = 0;
+  ejgSound("gift");
+  ejgWait();
+}
+/** 🎁 The big present: 🐾 the pet, 🛹 the ride, 🏠 the room. Returns what each card says and plays when it pops out. */
+function ejgBigCards(got, k, rar, ribbon) {
+  const cards = [];
+  const pet = document.createElement("div");
+  if (k.pet) {
+    pet.className = `ejg-card ejg-pet rar-${k.rarity}${k.size ? " size-" + k.size : ""}`;
+    pet.style.setProperty("--rar", rar[1]);
+    const cv = ejgPet(k.pet, k.shiny);
+    if (k.neon) cv.className = "n1";
+    pet.appendChild(cv);
+    const tags = [`<span class="ejg-tag rar">${esc(rar[0])}</span>`, k.shiny && `<span class="ejg-tag" style="background:#ffd93b">✨ Shiny</span>`,
+                  k.neon && `<span class="ejg-tag" style="background:#3ff0ff">💡 Neon</span>`, k.size && `<span class="ejg-tag" style="background:#ffb3c7">${EJG_SIZE[k.size] || ""}</span>`,
+                  k.first && `<span class="ejg-tag" style="background:#ffd93b">🥇 First in class!</span>`].filter(Boolean);
+    pet.insertAdjacentHTML("beforeend", `<b>${k.shiny ? "✨ " : ""}${esc(k.pet_name)}</b><span class="ejg-tags">${tags.join("")}</span>`);
+  } else {
+    pet.className = "ejg-card ejg-room";
+    pet.innerHTML = `<span class="ejg-icon">🪙</span><b>${esc(k.pet_coins)} coins</b><span class="ejg-tags"><span class="ejg-tag">for more pets</span></span>`;
+  }
+  got.appendChild(pet);
+  cards.push({calls: ejgCalls(k, "pet"), sound: k.rarity === "mythic" ? "jackpot" : "fanfare", flash: k.rarity === "mythic", shine: k.shiny || k.neon || k.size});
+  if (k.ride || k.ride_coins) {          // presents given before rides were in them have none
+    got.insertAdjacentHTML("beforeend", `<span class="ejg-plus">+</span>`);
+    const ride = document.createElement("div");
+    ride.className = "ejg-card ejg-ride";
+    ride.style.setProperty("--rar", k.ride_legend ? "#ffb547" : "#c46bff");
+    if (k.ride) {
+      ride.appendChild(ejgRide(k.ride));
+      ride.insertAdjacentHTML("beforeend", `<b>${esc(k.ride_name)}</b><span class="ejg-tags"><span class="ejg-tag">${k.ride_legend ? "👑 Legendary ride" : "🛹 a rare ride"}</span></span>`);
+    } else ride.innerHTML = `<span class="ejg-icon">🪙</span><b>${esc(k.ride_coins)} coins</b><span class="ejg-tags"><span class="ejg-tag">you have every ride!</span></span>`;
+    got.appendChild(ride);
+    cards.push({calls: ejgCalls(k, "ride"), sound: k.ride_legend ? "levelup" : "five", burst: k.ride_legend});
+  }
+  got.insertAdjacentHTML("beforeend", `<span class="ejg-plus">+</span>` + (k.room
+    ? `<div class="ejg-card ejg-room" style="--rar:${ribbon}"><span class="ejg-icon">${esc(k.room_icon)}</span><b>${esc(k.room_name)}</b><span class="ejg-tags"><span class="ejg-tag" style="background:${ribbon}">🏠 a new room</span></span></div>`
+    : `<div class="ejg-card ejg-room"><span class="ejg-icon">🪙</span><b>${esc(k.coins)} coins</b><span class="ejg-tags"><span class="ejg-tag">to spend in the Shop</span></span></div>`));
+  cards.push({calls: [], sound: "coin"});
+  return cards;
+}
+// 🎉 A fun bundle: 🪽 wings, 👑 something to wear, 🥚 an egg, 🏠 something that moves for their home.
+const EJG_FUN_TAG = {back: "🪽 to wear on your back", hat: "👑 to wear", face: "😎 to wear", sparkle: "✨ sparkles to wear", egg: "🥚 hatch it in 🐾 Pets", home: "🏠 for your home · it moves!"};
+function ejgFunPic(t) {
+  try {
+    if (t.what === "back" || t.what === "wear") { const img = PalStage.wearPicture(t.key); if (img) return ejgPic(img); }
+    if (t.what === "home" && !t.look) { const img = PalHang.furniturePicture(t.key); if (img) return ejgPic(img); }
+  } catch (_) {}
+  const icon = document.createElement("span");
+  icon.className = "ejg-icon" + (t.what === "egg" && t.legend ? " gold" : "");
+  icon.textContent = t.coins ? "🪙" : t.what === "egg" ? "🥚" : t.look === "wall" ? "🖼️" : t.look === "floor" ? "✨" : "🎁";
+  return icon;
+}
+function ejgFunCards(got, k) {
+  got.classList.add("four");
+  return k.fun.map((t, n) => {
+    if (n) got.insertAdjacentHTML("beforeend", `<span class="ejg-plus">+</span>`);
+    const card = document.createElement("div");
+    card.className = "ejg-card ejg-fun";
+    card.style.setProperty("--rar", t.legend ? "#ffb547" : ["#c46bff", "#5ab8ff", "#4fc46a", "#ff8fc7"][n % 4]);
+    card.appendChild(ejgFunPic(t));
+    card.insertAdjacentHTML("beforeend", t.coins ? `<b>${esc(t.coins)} coins</b><span class="ejg-tags"><span class="ejg-tag">you have them all!</span></span>`
+      : `<b>${esc(t.name)}</b><span class="ejg-tags">${t.legend ? `<span class="ejg-tag" style="background:#ffb547">👑 Legendary</span>` : ""}` +
+        `<span class="ejg-tag">${esc(EJG_FUN_TAG[t.slot] || EJG_FUN_TAG[t.what] || "")}</span></span>`);
+    got.appendChild(card);
+    return {calls: t.legend ? [[t.what === "egg" ? "🥚 LEGEND EGG!" : "👑 LEGENDARY!", "#ffb547"]] : [], sound: t.legend ? "levelup" : ["five", "coin", "gift", "fanfare"][n % 4], burst: t.legend};
+  });
+}
+function ejgWait() {
+  clearTimeout(ejgTimer);
+  if (!ejg || ejg.paused) return;
+  const last = EJG_OPEN + ejg.cards.length - 1;
+  const ms = ejg.step < EJG_OPEN ? EJG_STEPS[ejg.step] : ejg.step === EJG_OPEN ? 2200 : ejg.step < last ? 1700 : 4800;
+  ejgTimer = setTimeout(ejgStep, ms * (ejg.show.kids.length > 20 ? .65 : 1));     // ⏩ a big class goes a little quicker
+}
+/** Shows card n (and the + before it). */
+function ejgOut(n) {
+  const got = $("ejgStage").querySelector(".ejg-got");
+  if (!got) return;
+  const card = [...got.children].filter(el => el.classList.contains("ejg-card"))[n];
+  if (!card) return;
+  card.classList.add("show");
+  const before = card.previousElementSibling;
+  if (before && before.classList.contains("ejg-plus")) before.classList.add("show");
+}
+function ejgStep() {
+  if (!ejg || ejg.i >= ejg.show.kids.length) return;
+  const box = $("ejgStage").querySelector(".ejg-box"), k = ejg.show.kids[ejg.i];
+  ejg.step++;
+  const n = ejg.step - EJG_OPEN, card = ejg.cards[n];
+  if (ejg.step === 1) { box.classList.add("shake"); ejgSound("tick"); }
+  else if (ejg.step === 2) { box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake2"); ejgSound("rise"); }
+  else if (card) {
+    if (n === 0) {          // pop!
+      box.classList.remove("shake2");
+      box.classList.add("open");
+      ejgBurst(k.menorah ? ["✨", "💙", "🤍", "⭐"] : ["🎉", "✨", "⭐", "🎊", "❄️"]);
+      ejgSound("crack");
+    }
+    ejgOut(n);
+    ejgCall(card.calls);
+    setTimeout(() => ejgSound(card.sound), n === 0 ? 250 : 0);
+    if (card.flash) { $("ejGifts").classList.remove("flash"); void $("ejGifts").offsetWidth; $("ejGifts").classList.add("flash"); }
+    if (card.shine) setTimeout(() => ejgSound("shine"), 900);
+    if (card.burst && n) ejgBurst(["👑", "✨", "⭐", "🌟"]);
+  } else { ejg.i++; ejgKid(); return; }
+  ejgWait();
+}
+function ejgBurst(bits) {
+  const box = $("ejgBits");
+  box.innerHTML = "";
+  for (let n = 0; n < 42; n++) {
+    const i = document.createElement("i"), a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 45;
+    i.textContent = bits[n % bits.length];
+    i.style.setProperty("--dx", `${Math.cos(a) * d}vw`);
+    i.style.setProperty("--dy", `${Math.sin(a) * d * .8}vh`);
+    i.style.setProperty("--r", `${Math.round(Math.random() * 720 - 360)}deg`);
+    i.style.animationDelay = `${Math.random() * .15}s`;
+    box.appendChild(i);
+  }
+}
+function ejgAll() {
+  const {show} = ejg;
+  $("ejGifts").classList.remove("hanukkah");
+  $("ejGifts").classList.add("all");
+  $("ejGifts").classList.toggle("big", show.kids.length > 18);
+  $("ejgCount").textContent = "";
+  $("ejgNext").hidden = $("ejgPause").hidden = true;
+  $("ejgFor").innerHTML = `🎉 Happy holidays, everyone!<small>${show.kids.length} present${show.kids.length === 1 ? "" : "s"} from ${esc(show.from)}</small>`;
+  const grid = document.createElement("div");
+  grid.className = "ejg-all" + (show.kids.length > 18 ? " many" : "");
+  for (const k of show.kids) {
+    const cell = document.createElement("div"), rar = EJG_RAR[k.rarity] || ["", "#fff4"];
+    cell.style.setProperty("--rar", rar[1]);
+    if (k.fun) {
+      const first = k.fun.find(t => t.what === "back" && t.key) || k.fun[0];
+      const pic = ejgFunPic(first);
+      cell.appendChild(pic.tagName === "CANVAS" ? pic : document.createElement("canvas"));
+      cell.insertAdjacentHTML("beforeend", `<b>${k.menorah ? "🕎 " : ""}${esc(k.name)}</b><small>🎉 ${k.fun.map(t => t.coins ? `🪙 ${esc(t.coins)}` : `${t.legend ? "👑 " : ""}${esc(t.name)}`).join(" + ")}</small>`);
+      grid.appendChild(cell);
+      continue;
+    }
+    cell.appendChild(k.pet ? ejgPet(k.pet, k.shiny) : document.createElement("canvas"));
+    cell.insertAdjacentHTML("beforeend", `<b>${k.menorah ? "🕎 " : ""}${esc(k.name)}</b><small>${k.pet ? `${k.shiny ? "✨ " : ""}${k.neon ? "💡 " : ""}${k.size === "titanic" ? "🦕 " : k.size === "huge" ? "🐘 " : ""}${esc(k.pet_name)}` : `🪙 ${esc(k.pet_coins)}`}` +
+      (k.ride ? ` + ${k.ride_legend ? "👑 " : "🛹 "}${esc(k.ride_name)}` : k.ride_coins ? ` + 🪙 ${esc(k.ride_coins)}` : "") +
+      ` + ${k.room ? `${esc(k.room_icon)} ${esc(k.room_name)}` : `🪙 ${esc(k.coins)}`}</small>`);
+    grid.appendChild(cell);
+  }
+  $("ejgStage").innerHTML = "";
+  $("ejgStage").appendChild(grid);
+  ejgBurst(["🎉", "✨", "⭐", "🎊", "💙"]);
+  ejgSound("party");
+  ejgEndTimer = setTimeout(ejgClose, 180000);       // 3 minutes, then the world comes back
+}
+function ejgClose() {
+  clearTimeout(ejgTimer); clearTimeout(ejgEndTimer);
+  ejg = null;
+  $("ejGifts").hidden = true;
+}
+$("ejgClose").addEventListener("click", ejgClose);
+$("ejgNext").addEventListener("click", () => { if (!ejg) return; ejg.i++; ejgKid(); });
+$("ejgPause").addEventListener("click", () => {
+  if (!ejg) return;
+  ejg.paused = !ejg.paused;
+  $("ejgPause").textContent = ejg.paused ? "▶ Go on" : "⏸ Pause";
+  if (ejg.paused) clearTimeout(ejgTimer); else ejgWait();
+});
+$("ejgMain").addEventListener("click", () => {          // a click opens it faster (and lets the sound play)
+  try { if (PalStage.SFX.locked) PalStage.SFX.unlock(); } catch (_) {}
+  if (ejg && ejg.i < ejg.show.kids.length && ejg.step < EJG_OPEN + ejg.cards.length - 1) { clearTimeout(ejgTimer); ejgStep(); }
+});
+addEventListener("keydown", e => {
+  if ($("ejGifts").hidden) return;
+  if (e.key === "Escape") ejgClose();
+  else if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); $("ejgNext").click(); }
+});
+async function pollEjGifts() {
+  const data = await fetch(`/pixel/ejgifts?after=${ejgAfter}`).then(r => r.json()).catch(() => null);
+  if (!data) return;
+  if (typeof data.n === "number" && data.n < ejgAfter) { ejgAfter = 0; return; }   // the server restarted
+  if (data.gifts_id) { ejgAfter = data.gifts_id; ejgPlay(data); }
+  else if (typeof data.n === "number") ejgAfter = Math.max(ejgAfter, data.n);
+}
+(async () => {
+  const first = await fetch("/pixel/ejgifts?now=1").then(r => r.json()).catch(() => null);
+  if (first && typeof first.n === "number") ejgAfter = first.n;       // only openings from now on
+  setInterval(pollEjGifts, 1500);
+})();
+// ---- 📺 Presents kids opened themselves (server.py board_open_add): one card at a time at the bottom -----
+// The box shakes, pops, and what came out shows with who it was from. Waits while 🎁 ej's presents are on.
+const OPEN_PAPER = {red: ["#e8294f", "#ffd93b"], green: ["#35b55a", "#e8294f"], blue: ["#2f6fe4", "#ffffff"], gold: ["#ffc83d", "#e8294f"], pink: ["#ff8fc7", "#ffffff"],
+                    purple: ["#a05ce8", "#ffd93b"], snow: ["#bfe6ff", "#ffffff"], ej: ["#2a1f6e", "#ffd93b"], hanukkah: ["#2f6fe4", "#e8eef7"]};
+let opensAfter = 0, openQueue = [], openBusy = false;
+function openThingPic(t) {
+  try {
+    if (t.kind === "made" && t.art) return ejgPic(PalStage.madePicture(t.art, 1));
+    if (t.key) {
+      const img = PalStage.wearPicture(t.key) || PalHang.furniturePicture(t.key);
+      if (img) return ejgPic(img);
+    }
+  } catch (_) {}
+  const icon = document.createElement("span");
+  icon.className = "open-icon";
+  icon.textContent = t.kind === "egg" ? "🥚" : t.kind === "coins" ? "🪙" : "🎁";
+  return icon;
+}
+function openNext() {
+  if (openBusy || !openQueue.length) return;
+  if (!$("ejGifts").hidden) { setTimeout(openNext, 2000); return; }       // 🎁 ej's show first
+  openBusy = true;
+  const o = openQueue.shift(), [paper, ribbon] = OPEN_PAPER[o.wrap] || OPEN_PAPER.red, t = o.thing;
+  const card = $("openCard"), fast = openQueue.length > 3;        // a lot waiting: quicker
+  card.classList.remove("out");
+  card.classList.toggle("hanukkah", !!o.menorah);
+  $("openPic").innerHTML = `<div class="open-box" style="--paper:${paper};--ribbon:${ribbon}"></div>`;
+  $("openWords").innerHTML = `<b>🎁 ${esc(o.name)} is opening a present...</b><span>from ${esc(o.from)}</span>`;
+  card.hidden = false;
+  ejgSound("tick");
+  setTimeout(() => {
+    $("openPic").innerHTML = "";
+    $("openPic").appendChild(openThingPic(t));
+    const what = t.kind === "coins" ? `${t.name} (they had one, so 🪙 ${t.coins} coins)` : t.kind === "egg" ? `a ${t.name}!` : `${t.name}!`;
+    $("openWords").innerHTML = `<b>${esc(o.name)} got ${esc(what)}</b><span>🎁 a present from ${esc(o.from)}</span>`;
+    ejgSound("gift");
+  }, fast ? 900 : 1600);
+  setTimeout(() => {
+    card.classList.add("out");
+    setTimeout(() => { card.hidden = true; openBusy = false; openNext(); }, 400);
+  }, fast ? 3200 : 6000);
+}
+async function pollOpens() {
+  const data = await fetch(`/pixel/opens?after=${opensAfter}`).then(r => r.json()).catch(() => null);
+  if (!data || typeof data.n !== "number") return;
+  if (data.n < opensAfter) { opensAfter = data.n; return; }       // the server restarted
+  opensAfter = data.n;
+  openQueue.push(...(data.list || []));
+  openNext();
+}
+(async () => {
+  const first = await fetch("/pixel/opens?now=1").then(r => r.json()).catch(() => null);
+  if (first && typeof first.n === "number") opensAfter = first.n;        // only ones opened from now on
+  setInterval(pollOpens, 2000);
+})();
+</script>
+</body>
+</html>

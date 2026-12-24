@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pals · End of term</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🎓</text></svg>">
+<style>
+  :root { --ink: #2b2740; --soft: #6b6680; --line: #ddd8ea; --gold: #c9962c; --paper: #fbfaf6; --purple: #7a3fe4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .bar button, .bar input { font: inherit; padding: 6px 12px; border: 2px solid var(--line); border-radius: 8px; background: #fff; }
+  .bar button { cursor: pointer; font-weight: 700; }
+  .bar button[aria-pressed="true"] { border-color: var(--purple); background: #efe7ff; }
+  h1 { margin: 0 0 4px; font-size: 30px; }
+  .sub { color: var(--soft); margin: 0 0 16px; }
+  .empty { color: var(--soft); }
+  canvas.pal { image-rendering: pixelated; width: 96px; height: 96px; }
+  /* 📖 the yearbook: a page of everyone */
+  .year { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+  .kid { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px; break-inside: avoid; display: grid; grid-template-columns: 96px 1fr; gap: 6px 12px; }
+  .kid h2 { margin: 0; font-size: 22px; }
+  .kid .facts { margin: 0; color: var(--soft); font-size: 14px; }
+  .kid pre { grid-column: 1 / -1; margin: 0; padding: 8px 10px; background: #f4f2fa; border-radius: 8px; font: 13px/1.35 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .kid .kind { grid-column: 1 / -1; margin: 0; font-size: 14px; }
+  .kid .kind span { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; border-radius: 999px; background: #fff1f6; border: 1px solid #f5c2d6; }
+  /* 🎓 certificates: one a page */
+  .cert { background: #fff; border: 10px double var(--gold); border-radius: 18px; padding: 34px 40px; margin: 0 0 24px; text-align: center; break-after: page; }
+  .cert small { display: block; font-size: 18px; color: var(--soft); letter-spacing: .08em; text-transform: uppercase; }
+  .cert h2 { margin: 6px 0; font-size: 46px; color: var(--purple); }
+  .cert canvas.pal { width: 150px; height: 150px; margin: 6px auto; display: block; }
+  .cert p { margin: 8px 0; font-size: 19px; }
+  .cert .chapters { font-size: 26px; letter-spacing: .1em; }
+  .cert .sign { margin-top: 28px; display: flex; justify-content: space-around; color: var(--soft); }
+  .cert .sign span { border-top: 2px solid var(--line); padding-top: 4px; min-width: 200px; }
+  /* 📄 weekly pages: one a page, for parents' evenings and reports */
+  .week { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 22px 28px; margin: 0 0 24px; break-after: page; }
+  .week header { display: flex; gap: 16px; align-items: center; }
+  .week h2 { margin: 0; font-size: 30px; }
+  .week h3 { margin: 16px 0 4px; font-size: 18px; }
+  .week ul { margin: 4px 0; padding-left: 22px; }
+  .week .keys code { font: 800 22px ui-monospace, monospace; padding: 0 8px; border: 2px solid var(--line); border-radius: 8px; margin-right: 6px; }
+  .week .cw { border-collapse: collapse; margin: 4px 0; }
+  .week .cw td { padding: 3px 10px 3px 0; vertical-align: top; border-bottom: 1px solid var(--line); }
+  .week .cw code { font: 700 14px ui-monospace, monospace; white-space: pre; }
+  .week .note { margin-top: 18px; min-height: 90px; border: 2px dashed var(--line); border-radius: 10px; padding: 8px 12px; color: var(--soft); }
+  @media print {
+    body { background: #fff; }
+    .bar, .no-print { display: none !important; }
+    main { padding: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <button id="showYear" aria-pressed="true">📖 Yearbook</button>
+    <button id="showCerts" aria-pressed="false">🎓 Certificates</button>
+    <button id="showWeeks" aria-pressed="false">📄 Weekly pages</button>
+    <button id="print">🖨️ Print or save as PDF</button>
+    <span id="keyBox" hidden><input id="key" type="password" placeholder="Admin key"> <button id="keyGo">Open</button></span>
+    <span id="msg" class="empty"></span>
+  </div>
+  <div id="out"></div>
+</main>
+<script src="/pixel/readcode.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch]));
+const LETTERS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+// The teacher page opens this with #key=... The key is kept for this tab and taken out of the address.
+const hash = new URLSearchParams(location.hash.slice(1));
+let key = hash.get("key") || "", rows = null, view = "year";
+try { if (key) sessionStorage.setItem("pixelKey", key); else key = sessionStorage.getItem("pixelKey") || ""; } catch (_) {}
+history.replaceState(null, "", location.pathname);
+
+function palCanvas(pic) {
+  return pic ? `<canvas class="pal" data-picture="${esc(JSON.stringify(pic))}"></canvas>` : `<canvas class="pal" hidden></canvas>`;
+}
+function paintPals() {
+  document.querySelectorAll("canvas[data-picture]").forEach(cv => {
+    const pic = JSON.parse(cv.dataset.picture);
+    cv.width = cv.height = pic.size;
+    const g = cv.getContext("2d");
+    Array.from(pic.frame).forEach((ch, i) => {
+      if (ch === ".") return;
+      g.fillStyle = pic.palette[LETTERS.indexOf(ch)];
+      g.fillRect(i % pic.size, Math.floor(i / pic.size), 1, 1);
+    });
+  });
+}
+function yearbook() {
+  return `<h1>📖 Our Pixel Pals yearbook</h1><p class="sub">Everyone's pal, some code they wrote, and kind words from classmates.</p>
+    <div class="year">${rows.map(r => `<div class="kid">${palCanvas(r.picture)}
+      <div><h2>${esc(r.name)}</h2><p class="facts">${r.belt ? `🪐 ${esc(r.belt)} · ` : ""}⭐ ${r.missions} missions · 💻 ${r.lines} lines${r.gems ? ` · 💎 ${r.gems}` : ""}</p>
+      <p class="facts">${r.chapters.map(c => esc(c.icon)).join(" ")}</p></div>
+      ${r.code ? `<pre>${esc(r.code)}</pre>` : ""}
+      ${r.kind.length ? `<p class="kind">💌 ${r.kind.map(k => `<span>${esc(k.word)} <small>from ${esc(k.by)}</small></span>`).join("")}</p>` : ""}
+    </div>`).join("")}</div>`;
+}
+function certificates() {
+  const when = new Date().toLocaleDateString(undefined, {month: "long", year: "numeric"});
+  return rows.map(r => `<div class="cert"><small>Pixel Pals · Learning Python · ${esc(when)}</small>
+    <p>This certificate goes to</p><h2>${esc(r.name)}</h2>${palCanvas(r.picture)}
+    <p>for finishing <b>${r.missions} of ${r.of} missions</b> and writing <b>${r.lines} lines of Python</b>${r.gems ? `, with <b>💎 ${r.gems} mastered</b>` : ""}.</p>
+    ${r.belt ? `<p>🪐 <b>${esc(r.belt)}</b></p>` : ""}
+    ${r.chapters.length ? `<p>Chapters finished:</p><p class="chapters">${r.chapters.map(c => `<span title="${esc(c.name)}">${esc(c.icon)}</span>`).join(" ")}</p>` : ""}
+    <div class="sign"><span>Teacher</span><span>Date</span></div></div>`).join("");
+}
+/** 📖 Some code the student wrote, with plain words beside each line (the words of 📖 Read my code). */
+function codeInWords(code) {
+  if (!code || typeof ReadCode === "undefined") return "";
+  const mine = new Set([...code.matchAll(/^\s*def (\w+)\(/gm)].map(m => m[1]));
+  const rows = code.split("\n").filter(l => l.trim());
+  return `<h3>📖 Some code I wrote, in words</h3><table class="cw">${rows.map(l => `<tr><td><code>${esc(l)}</code></td>
+    <td>${esc(ReadCode.words(l, mine))}</td></tr>`).join("")}</table>`;
+}
+function weeks() {
+  const day = d => new Date(d + "T12:00").toLocaleDateString(undefined, {day: "numeric", month: "long"});
+  const today = new Date().toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
+  return rows.map(r => { const w = r.week; return `<div class="week"><header>${palCanvas(r.picture)}<div>
+      <small>Pixel Pals · Learning Python · ${esc(day(w.since))} to ${esc(today)}</small><h2>${esc(r.name)}</h2>
+      <p class="facts">${r.belt ? `🪐 ${esc(r.belt)} · ` : ""}⭐ ${r.missions} of ${r.of} missions so far · 💻 ${r.lines} lines of Python${r.gems ? ` · 💎 ${r.gems} mastered` : ""}</p></div></header>
+    <h3>✅ This week: ${w.missions.length} mission${w.missions.length === 1 ? "" : "s"} finished</h3>
+    ${w.missions.length > w.last_week ? `<p>📈 ${w.missions.length - w.last_week} more than last week!</p>`
+      : w.missions.length && w.missions.length === w.last_week ? `<p>➡️ The same as last week: steady work.</p>` : ""}
+    ${w.missions.length ? `<ul>${w.missions.map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : `<p class="empty">None this week.</p>`}
+    ${r.chapters.length ? `<h3>📚 Chapters finished</h3><p>${r.chapters.map(c => `${esc(c.icon)} ${esc(c.name)}`).join(" · ")}</p>` : ""}
+    ${w.keys.length ? `<h3>⌨️ Keys to practise</h3><p class="keys">${w.keys.map(k => `<code>${esc(k)}</code>`).join("")}</p>` : ""}
+    ${w.helped || w.thanks.length ? `<h3>🤝 Helping others</h3><p>${w.helped ? `Helped a classmate ${w.helped} time${w.helped === 1 ? "" : "s"} this week.` : ""}
+      ${w.thanks.length ? `Thank-yous: ${w.thanks.map(t => `“${esc(t)}”`).join(", ")}` : ""}</p>` : ""}
+    ${r.kind.length ? `<h3>💌 Kind words from classmates</h3><p>${r.kind.map(k => esc(k.word)).join(" · ")}</p>` : ""}
+    ${codeInWords(r.code)}
+    <div class="note">Teacher's note:</div></div>`; }).join("");
+}
+function paint() {
+  $("showYear").setAttribute("aria-pressed", view === "year");
+  $("showCerts").setAttribute("aria-pressed", view === "certs");
+  $("showWeeks").setAttribute("aria-pressed", view === "weeks");
+  document.title = `Pixel Pals · ${view === "year" ? "Yearbook" : view === "certs" ? "Certificates" : "Weekly pages"}`;
+  $("out").innerHTML = !rows.length ? `<p class="empty">No students yet.</p>` : view === "year" ? yearbook() : view === "certs" ? certificates() : weeks();
+  paintPals();
+}
+async function load() {
+  const r = await fetch("/pixel/teacher", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key, action: "yearbook"})})
+    .then(x => x.json()).catch(() => null);
+  if (!r) { $("msg").textContent = "Couldn't reach the server."; return; }
+  if (r.error) { $("keyBox").hidden = false; $("msg").textContent = key ? r.error : "Type the admin key. It's printed when the server starts."; return; }     // no key typed yet: not "Wrong admin key."
+  $("keyBox").hidden = true;
+  $("msg").textContent = "";
+  rows = r.rows;
+  paint();
+}
+$("showYear").addEventListener("click", () => { view = "year"; if (rows) paint(); });
+$("showCerts").addEventListener("click", () => { view = "certs"; if (rows) paint(); });
+$("showWeeks").addEventListener("click", () => { view = "weeks"; if (rows) paint(); });
+$("print").addEventListener("click", () => print());
+$("keyGo").addEventListener("click", () => {
+  key = $("key").value.trim();
+  try { sessionStorage.setItem("pixelKey", key); } catch (_) {}
+  load();
+});
+load();
+</script>
+</body>
+</html>
